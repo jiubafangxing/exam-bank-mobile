@@ -58,8 +58,13 @@ export class ApiClient {
     const header: Record<string, string> = {
       'Accept': 'application/json',
       'X-Client-Type': AppConfig.CLIENT_TYPE,
+      'X-Device-Name': SessionStore.deviceName,
+      'X-Device-Type': SessionStore.deviceType,
       'Content-Type': 'multipart/form-data; boundary=' + boundary
     };
+    if (SessionStore.deviceIdValue.length > 0) {
+      header['X-Device-Id'] = SessionStore.deviceIdValue;
+    }
     if (SessionStore.token.length > 0) {
       header['Authorization'] = 'Bearer ' + SessionStore.token;
     }
@@ -109,8 +114,13 @@ export class ApiClient {
 
     const header: Record<string, string> = {
       'Accept': 'application/json',
-      'X-Client-Type': AppConfig.CLIENT_TYPE
+      'X-Client-Type': AppConfig.CLIENT_TYPE,
+      'X-Device-Name': SessionStore.deviceName,
+      'X-Device-Type': SessionStore.deviceType
     };
+    if (SessionStore.deviceIdValue.length > 0) {
+      header['X-Device-Id'] = SessionStore.deviceIdValue;
+    }
     if (SessionStore.token.length > 0) {
       header['Authorization'] = 'Bearer ' + SessionStore.token;
     }

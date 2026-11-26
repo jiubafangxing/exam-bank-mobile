@@ -12,7 +12,7 @@ export struct CardContainer {
     .padding(16)
     .backgroundColor(Tokens.SURFACE)
     .borderRadius(Tokens.RADIUS_LG + 2)
-    .border({ width: 1, color: Tokens.BORDER_SOFT })
+    .border({ width: 1, color: Tokens.BORDER })
     .shadow({
       radius: Tokens.SHADOW_CARD_RADIUS,
       color: Tokens.SHADOW_CARD_COLOR,
@@ -91,16 +91,16 @@ export struct PrimaryButton {
       Text(this.loading ? '处理中…' : this.label)
         .fontSize(16)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#FFFFFF')
+        .fontColor(Tokens.ON_PRIMARY)
         .maxLines(1)
     }
     .width('100%')
     .height(50)
-    .borderRadius(Tokens.RADIUS_LG)
+    .borderRadius(Tokens.RADIUS_XXL)
     .linearGradient({
       angle: 135,
       colors: this.isEnabled && !this.loading
-        ? [[Tokens.GRADIENT_PRIMARY[0], 0], [Tokens.GRADIENT_PRIMARY[1], 0.55], [Tokens.GRADIENT_PRIMARY[2], 1]]
+        ? [[Tokens.GRADIENT_PRIMARY[0], 0], [Tokens.GRADIENT_PRIMARY[1], 1]]
         : [[Tokens.BORDER_STRONG, 0], [Tokens.BORDER_STRONG, 1]]
     })
     .shadow({
@@ -127,12 +127,13 @@ export struct SecondaryButton {
       Text(this.label)
         .fontSize(14)
         .fontWeight(FontWeight.Medium)
-        .fontColor(this.isEnabled ? Tokens.PRIMARY : Tokens.TEXT_TERTIARY)
+        .fontColor(this.isEnabled ? Tokens.PRIMARY_DARK : Tokens.TEXT_TERTIARY)
         .maxLines(1)
     }
     .height(44)
-    .borderRadius(Tokens.RADIUS_LG)
-    .backgroundColor(this.isEnabled ? Tokens.PRIMARY_SOFT : Tokens.SURFACE_ALT)
+    .borderRadius(Tokens.RADIUS_XXL)
+    .backgroundColor(this.isEnabled ? Tokens.SURFACE : Tokens.SURFACE_ALT)
+    .border({ width: 1, color: this.isEnabled ? Tokens.PRIMARY_LINE : Tokens.BORDER })
     .padding({ left: 16, right: 16 })
     .opacity(this.isEnabled ? 1 : 0.8)
     .onClick(() => {
@@ -144,18 +145,18 @@ export struct SecondaryButton {
 /** 顶部渐变 Hero，带装饰光斑。 */
 @Component
 export struct GradientHero {
-  @Prop gradientStart: string = Tokens.PRIMARY;
-  @Prop gradientEnd: string = Tokens.HERO_END;
+  @Prop gradientStart: string = Tokens.PRIMARY_SOFT;
+  @Prop gradientEnd: string = Tokens.CREAM;
   @BuilderParam content: () => void;
 
   build() {
     Stack({ alignContent: Alignment.TopEnd }) {
-      Circle({ width: 180, height: 180 })
-        .fill('#21FFFFFF')
-        .offset({ x: 44, y: -56 })
-      Circle({ width: 96, height: 96 })
-        .fill('#14FFFFFF')
-        .offset({ x: 30, y: 120 })
+      Circle({ width: 170, height: 170 })
+        .fill('#1A7BB661')
+        .offset({ x: 52, y: -64 })
+      Circle({ width: 110, height: 110 })
+        .fill('#1AF0B23E')
+        .offset({ x: 34, y: 120 })
       Column() {
         this.content()
       }
@@ -165,6 +166,7 @@ export struct GradientHero {
     }
     .width('100%')
     .borderRadius(Tokens.RADIUS_XXL)
+    .border({ width: 1, color: Tokens.BORDER })
     .clip(true)
     .linearGradient({ angle: 135, colors: [[this.gradientStart, 0], [this.gradientEnd, 1]] })
     .shadow({
@@ -202,7 +204,7 @@ export struct IconTile {
     .width(this.tileSize)
     .height(this.tileSize)
     .borderRadius(Math.floor(this.tileSize * 0.32))
-    .linearGradient({ angle: 145, colors: [[this.bg, 0], ['#FFFFFFFF', 1]] })
+    .backgroundColor(this.bg)
   }
 }
 
@@ -218,8 +220,8 @@ export struct SectionHeader {
       Column()
         .width(4)
         .height(18)
-        .borderRadius(4)
-        .linearGradient({ angle: 180, colors: [[Tokens.PRIMARY, 0], [Tokens.ACCENT, 1]] })
+        .borderRadius(2)
+        .backgroundColor(Tokens.PRIMARY)
       Text(this.title)
         .fontSize(16)
         .fontWeight(FontWeight.Bold)
@@ -228,7 +230,7 @@ export struct SectionHeader {
       Blank()
       if (this.actionLabel.length > 0) {
         Row() {
-          Text(this.actionLabel).fontSize(12).fontColor(Tokens.TEXT_SECONDARY)
+          Text(this.actionLabel).fontSize(12).fontColor(Tokens.PRIMARY_DARK)
           Text('›').fontSize(16).fontColor(Tokens.TEXT_TERTIARY).margin({ left: 2 })
         }
         .onClick(() => this.onAction())
@@ -271,7 +273,7 @@ export struct StatTile {
     .width('100%')
     .padding({ top: 14, bottom: 14, left: 6, right: 6 })
     .borderRadius(Tokens.RADIUS_LG)
-    .linearGradient({ angle: 145, colors: [[this.bg, 0], ['#FFFFFFFF', 1]] })
+    .backgroundColor(this.bg)
   }
 }
 
@@ -338,30 +340,55 @@ export struct AuthHero {
   @Prop title: string = '';
   @Prop subtitle: string = '';
   @Prop glyph: string = '考';
+  @Prop startColor: string = Tokens.PRIMARY_SOFT;
+  @Prop endColor: string = Tokens.CREAM;
 
   build() {
     Stack({ alignContent: Alignment.TopEnd }) {
-      Circle({ width: 190, height: 190 }).fill('#21FFFFFF').offset({ x: 48, y: -52 })
-      Circle({ width: 130, height: 130 }).fill('#14FFFFFF').offset({ x: -20, y: 120 })
+      Circle({ width: 170, height: 170 }).fill('#1A7BB661').offset({ x: 52, y: -64 })
+      Circle({ width: 110, height: 110 }).fill('#1AF0B23E').offset({ x: -20, y: 120 })
       Column({ space: 6 }) {
         Stack({ alignContent: Alignment.Center }) {
-          Column().width(50).height(50).borderRadius(Tokens.RADIUS_LG).backgroundColor('#38FFFFFF')
-          Text(this.glyph).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
-        }.width(50).height(50)
-        Text(this.title).fontSize(28).fontWeight(FontWeight.Bold).fontColor('#FFFFFF').margin({ top: 12 })
-        Text(this.subtitle).fontSize(13).fontColor('#E8FFFFFF')
+          Column().width(52).height(52).borderRadius(Tokens.RADIUS_MD)
+            .backgroundColor(Tokens.SURFACE)
+            .border({ width: 1, color: Tokens.PRIMARY_LINE })
+          Text(this.glyph).fontSize(24).fontWeight(FontWeight.Bold).fontColor(Tokens.PRIMARY_DARK)
+        }.width(52).height(52)
+        Text(this.title).fontSize(28).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).margin({ top: 12 })
+        Text(this.subtitle).fontSize(14).fontColor(Tokens.TEXT_SECONDARY)
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
       .padding({ left: 24, right: 24, top: 48, bottom: 28 })
     }
     .width('100%')
-    .borderRadius({ bottomLeft: 32, bottomRight: 32 })
-    .clip(true)
     .linearGradient({
-      angle: 135,
-      colors: [[Tokens.GRADIENT_HERO[0], 0], [Tokens.GRADIENT_HERO[1], 1]]
+      angle: 180,
+      colors: [[this.startColor, 0], [this.endColor, 0.75], [Tokens.BACKGROUND, 1]]
     })
+  }
+}
+
+@Component
+export struct AuthNavBar {
+  @Prop title: string = '';
+  onBack: () => void = () => {};
+
+  build() {
+    Stack({ alignContent: Alignment.Center }) {
+      Text(this.title).fontSize(18).fontWeight(FontWeight.Medium).fontColor(Tokens.TEXT_PRIMARY)
+      Row() {
+        Text('‹').fontSize(26).fontColor(Tokens.TEXT_PRIMARY)
+        Text('返回').fontSize(13).fontColor(Tokens.TEXT_PRIMARY).margin({ left: 2 })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Start)
+      .padding({ left: 14 })
+      .onClick(() => { this.onBack(); })
+    }
+    .width('100%')
+    .height(52)
+    .backgroundColor(Tokens.SURFACE)
   }
 }
 

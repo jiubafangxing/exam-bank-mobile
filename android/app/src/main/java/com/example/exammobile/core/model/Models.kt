@@ -3,6 +3,7 @@ package com.example.exammobile.core.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 val AppJson: Json = Json {
     ignoreUnknownKeys = true
@@ -32,13 +33,23 @@ data class TenantMembership(
 )
 
 @Serializable
+data class DeviceAlert(
+    val newDevice: Boolean? = null,
+    val requireConfirm: Boolean? = null,
+    val deviceId: String? = null,
+    val deviceName: String? = null,
+    val message: String? = null
+)
+
+@Serializable
 data class LoginResponse(
     val token: String = "",
     val user: User = User(),
     val tenantId: String? = null,
     val tenantCode: String? = null,
     val requiresTenantSelection: Boolean? = null,
-    val tenants: List<TenantMembership>? = null
+    val tenants: List<TenantMembership>? = null,
+    val deviceAlert: DeviceAlert? = null
 )
 
 @Serializable
@@ -114,6 +125,30 @@ data class OpenExamSummary(
 data class Option(val key: String = "", val text: String = "", val content: String? = null)
 
 @Serializable
+data class CompositeCapabilities(
+    val audio: Boolean? = null,
+    val sharedOptions: Boolean? = null,
+    val dependentAnswers: Boolean? = null,
+    val lineBased: Boolean? = null,
+    val crossCourse: Boolean? = null,
+    val shuffleChildren: Boolean? = null,
+    val audioUrl: String? = null,
+    val imageUrl: String? = null
+)
+
+@Serializable
+data class QuestionGroupView(
+    val groupNo: String = "",
+    val kind: String = "",
+    val title: String = "",
+    val material: String = "",
+    val materialFormat: String = "HTML",
+    val layout: String = "",
+    val capabilities: CompositeCapabilities? = null,
+    val scoringMode: String = ""
+)
+
+@Serializable
 data class Question(
     val paperQuestionId: String = "",
     val questionId: String = "",
@@ -123,7 +158,10 @@ data class Question(
     val score: Double = 0.0,
     val sortNo: Int = 0,
     val options: List<Option> = emptyList(),
-    val blanks: Int = 0
+    val blanks: Int = 0,
+    val interactionType: String? = null,
+    val interaction: JsonElement? = null,
+    val group: QuestionGroupView? = null
 )
 
 @Serializable
@@ -132,6 +170,26 @@ data class Answer(
     val answerJson: String? = null,
     val answerText: String? = null,
     val flagged: Boolean = false
+)
+
+@Serializable
+data class AntiCheatRuntime(
+    val enabled: Boolean? = null,
+    val faceRequired: Boolean? = null,
+    val livenessRequired: Boolean? = null,
+    val faceRandomCheckMinutes: Int? = null,
+    val faceOnSwitch: Boolean? = null,
+    val fullscreenRequired: Boolean? = null,
+    val blockCopyPaste: Boolean? = null,
+    val blockContextMenu: Boolean? = null,
+    val detectDevtools: Boolean? = null,
+    val screenshotDetection: Boolean? = null,
+    val watermark: Boolean? = null,
+    val singleDevice: Boolean? = null,
+    val heartbeatIntervalSeconds: Int? = null,
+    val networkLossGraceSeconds: Int? = null,
+    val lockSeconds: Int? = null,
+    val autoSubmitEnabled: Boolean? = null
 )
 
 @Serializable
@@ -151,7 +209,10 @@ data class AttemptState(
     val questions: List<Question> = emptyList(),
     val answers: List<Answer> = emptyList(),
     val serverEpochMillis: String = "0",
-    val deadlineEpochMillis: String = "0"
+    val deadlineEpochMillis: String = "0",
+    val antiCheat: AntiCheatRuntime? = null,
+    val locked: Boolean? = null,
+    val lockedUntil: String? = null
 )
 
 @Serializable
@@ -170,20 +231,35 @@ data class Heartbeat(
     val deadlineAt: String? = null,
     val remainingSeconds: Int = 0,
     val serverEpochMillis: String = "0",
-    val deadlineEpochMillis: String = "0"
+    val deadlineEpochMillis: String = "0",
+    val riskScore: Int? = null,
+    val riskLevel: String? = null,
+    val locked: Boolean? = null,
+    val lockedUntil: String? = null,
+    val actions: List<String> = emptyList(),
+    val warning: String? = null
 )
 
 @Serializable
 data class EventRequest(
     val eventType: String,
     val clientTime: String? = null,
-    val detail: String? = null
+    val detail: String? = null,
+    val severity: String? = null,
+    val source: String? = null,
+    val deviceId: String? = null
 )
 
 @Serializable
 data class EventAck(
     val receivedAt: String? = null,
-    val receivedEpochMillis: String? = null
+    val receivedEpochMillis: String? = null,
+    val riskScore: Int? = null,
+    val riskLevel: String? = null,
+    val locked: Boolean? = null,
+    val lockedUntil: String? = null,
+    val actions: List<String> = emptyList(),
+    val warning: String? = null
 )
 
 @Serializable
@@ -219,7 +295,8 @@ data class HomeComponent(
     val id: String? = null,
     val componentType: String = "",
     val title: String? = null,
-    val items: List<HomeItem> = emptyList()
+    val items: List<HomeItem> = emptyList(),
+    val config: JsonElement? = null
 )
 
 @Serializable
@@ -227,6 +304,8 @@ data class HomeItem(
     val id: String? = null,
     val title: String? = null,
     val name: String? = null,
+    val label: String? = null,
+    val icon: String? = null,
     val summary: String? = null,
     val intro: String? = null,
     val description: String? = null,
@@ -239,7 +318,10 @@ data class HomeItem(
     val tag: String? = null,
     val linkUrl: String? = null,
     val publishAt: String? = null,
-    val createdAt: String? = null
+    val createdAt: String? = null,
+    val attemptStatus: String? = null,
+    val durationSeconds: Int? = null,
+    val startEpochMillis: String? = null
 )
 
 @Serializable
@@ -250,7 +332,11 @@ data class Article(
     val content: String? = null,
     val coverUrl: String? = null,
     val category: String? = null,
-    val createdAt: String? = null
+    val createdAt: String? = null,
+    val author: String? = null,
+    val publishAt: String? = null,
+    val viewCount: Int? = null,
+    val categoryId: String? = null
 )
 
 @Serializable
@@ -262,7 +348,9 @@ data class Teacher(
     val name: String = "",
     val title: String? = null,
     val intro: String? = null,
-    val avatarUrl: String? = null
+    val avatarUrl: String? = null,
+    val subject: String? = null,
+    val orgName: String? = null
 )
 
 @Serializable
@@ -310,6 +398,8 @@ data class AppealItem(
     val id: String = "",
     val examId: String? = null,
     val examName: String? = null,
+    val questionNo: Int? = null,
+    val questionStem: String? = null,
     val reason: String? = null,
     val status: String = "",
     val reply: String? = null,
@@ -321,7 +411,7 @@ data class AppealItem(
 @Serializable
 data class PracticeSet(
     val id: String = "",
-    val name: String = "",
+    @SerialName("title") val name: String = "",
     val description: String? = null,
     val questionCount: Int = 0,
     val totalScore: Double? = null,
@@ -338,12 +428,45 @@ data class PracticeSet(
 )
 
 @Serializable
+data class PracticeSummary(
+    val correctRate: Double? = null,
+    val totalRecords: Int? = null,
+    val totalAnswered: Int? = null,
+    val wrongQuestions: Int? = null
+)
+
+@Serializable
+data class PracticeTrend(
+    val recordId: String? = null,
+    val time: String? = null,
+    val correctRate: Double? = null
+)
+
+@Serializable
+data class PracticeWrongDistribution(
+    val courseId: String? = null,
+    val courseName: String? = null,
+    val wrongCount: Int? = null
+)
+
+@Serializable
+data class PracticeWeakPoint(
+    val kpId: String? = null,
+    val kpName: String? = null,
+    val wrongCount: Int? = null
+)
+
+@Serializable
 data class PracticeStatistics(
     val totalRecords: Int = 0,
     val finishedRecords: Int = 0,
     val averageAccuracy: Double = 0.0,
     val totalQuestions: Int = 0,
-    val correctQuestions: Int = 0
+    val correctQuestions: Int = 0,
+    val summary: PracticeSummary? = null,
+    val trend: List<PracticeTrend> = emptyList(),
+    val wrongDistribution: List<PracticeWrongDistribution> = emptyList(),
+    val weakPoints: List<PracticeWeakPoint> = emptyList()
 )
 
 @Serializable
@@ -377,15 +500,23 @@ data class PracticeAnswerRequest(
 )
 
 @Serializable
+data class InteractionItemModel(val key: String = "", val content: String = "")
+
+@Serializable
 data class WrongQuestion(
     val id: String = "",
     val questionId: String = "",
     val questionType: String? = null,
     val typeCode: String? = null,
+    val interactionType: String? = null,
+    val interaction: JsonElement? = null,
+    val group: QuestionGroupView? = null,
     val stem: String? = null,
     val options: List<WrongOption> = emptyList(),
     val answerText: String? = null,
     val expectedText: String? = null,
+    val displayAnswer: String? = null,
+    val interactionItems: List<InteractionItemModel> = emptyList(),
     val analysis: String? = null,
     val sourceType: String? = null,
     val wrongCount: Int = 0,
@@ -492,7 +623,51 @@ data class MemberLevel(
     val description: String? = null,
     val price: Double? = null,
     val minPoints: Int = 0,
-    val benefits: List<String> = emptyList()
+    val benefits: List<String> = emptyList(),
+    val benefitsJson: String? = null
+)
+
+@Serializable
+data class PointsRedeem(
+    val enabled: Boolean = false,
+    val cost: Int? = null,
+    val days: Int? = null,
+    val levelName: String? = null,
+    val description: String? = null
+)
+
+@Serializable
+data class PointsRules(
+    val practiceComplete: Int? = null,
+    val practicePerfect: Int? = null,
+    val practiceDailyLimit: Int? = null
+)
+
+@Serializable
+data class PointsProfile(
+    val pointsBalance: Int? = null,
+    val totalEarned: Int? = null,
+    val totalSpent: Int? = null,
+    val redeem: PointsRedeem? = null,
+    val rules: PointsRules? = null
+)
+
+@Serializable
+data class PointsLog(
+    val id: String = "",
+    val changeAmount: Int? = null,
+    val balanceAfter: Int? = null,
+    val sourceName: String? = null,
+    val remark: String? = null,
+    val createdAt: String? = null
+)
+
+@Serializable
+data class PointsLogPage(
+    val list: List<PointsLog> = emptyList(),
+    val total: Long = 0,
+    val pageNo: Int = 1,
+    val pageSize: Int = 20
 )
 
 @Serializable
@@ -570,6 +745,18 @@ data class DeviceAuthView(
     val message: String? = null
 )
 
+@Serializable
+data class DeviceItem(
+    val id: String = "",
+    val deviceId: String = "",
+    val deviceName: String? = null,
+    val deviceType: String? = null,
+    val current: Boolean = false,
+    val trusted: Boolean? = null,
+    val lastLoginAt: String? = null,
+    val loginCount: Int? = null
+)
+
 // ---------------- 请求体 ----------------
 
 @Serializable
@@ -633,6 +820,11 @@ data class ReviewScore(val totalScore: Double? = null)
 @Serializable
 data class ReviewQuestion(
     val paperQuestionId: String = "",
+    val questionId: String = "",
+    val typeCode: String? = null,
+    val interactionType: String? = null,
+    val interaction: JsonElement? = null,
+    val group: QuestionGroupView? = null,
     val correct: Boolean? = null,
     val score: Double? = null,
     val stem: String? = null,
@@ -644,6 +836,8 @@ data class ReviewQuestion(
 
 @Serializable
 data class ReviewView(
+    val attemptId: String = "",
+    val examId: String = "",
     val allowed: Boolean = true,
     val policy: String? = null,
     val score: ReviewScore? = null,
@@ -653,6 +847,7 @@ data class ReviewView(
 @Serializable
 data class ScoreRecord(
     val id: String = "",
+    val examId: String = "",
     val examName: String? = null,
     val totalScore: Double? = null,
     val objectiveScore: Double? = null,

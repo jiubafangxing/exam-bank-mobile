@@ -1,15 +1,14 @@
-import promptAction from '@ohos.promptAction';
+import router from '@ohos.router';
 import { repo } from '../common/repo/CandidateRepository';
 import { AppealItem } from '../common/model/Models';
 import { Tokens } from '../common/theme/Tokens';
-import { CardContainer, TagPill, LoadingView, ErrorBanner } from '../components/Common';
+import { CardContainer, TagPill, LoadingView, ErrorBanner, EmptyView, SmallAction } from '../components/Common';
+import { RichContent } from '../components/RichContent';
 
 @Entry
 @Component
 struct AppealPage {
   @State list: AppealItem[] = [];
-  @State examId: string = '';
-  @State reason: string = '';
   @State loading: boolean = true;
   @State error: string = '';
 
@@ -28,62 +27,91 @@ struct AppealPage {
     }
   }
 
-  async submit(): Promise<void> {
-    if (this.examId.length === 0 || this.reason.length === 0) {
-      promptAction.showToast({ message: '请填写完整' });
-      return;
-    }
-    try {
-      await repo.createAppeal(this.examId, this.reason);
-      promptAction.showToast({ message: '已提交' });
-      this.examId = '';
-      this.reason = '';
-      this.load();
-    } catch (e) {
-      promptAction.showToast({ message: (e as Error).message });
-    }
+  private statusText(status?: string): string {
+    if (status === 'APPROVED') return '已通过';
+    if (status === 'REJECTED') return '已驳回';
+    return '待审核';
+  }
+
+  private statusFg(status?: string): string {
+    if (status === 'APPROVED') return Tokens.SUCCESS;
+    if (status === 'REJECTED') return Tokens.DANGER;
+    return Tokens.WARNING;
+  }
+
+  private statusBg(status?: string): string {
+    if (status === 'APPROVED') return Tokens.SUCCESS_SOFT;
+    if (status === 'REJECTED') return Tokens.DANGER_SOFT;
+    return Tokens.WARNING_SOFT;
+  }
+
+  private formatTime(value?: string): string {
+    return value ? value.replace('T', ' ').substring(0, 16) : '';
   }
 
   build() {
-    Scroll() {
-      Column({ space: 12 }) {
-        CardContainer() {
-          Column({ space: 8 }) {
-            Text('发起申诉').fontSize(15).fontWeight(FontWeight.Medium)
-            TextInput({ placeholder: '考试 ID', text: this.examId })
-              .width('100%').height(44).backgroundColor(Tokens.SURFACE_ALT).borderRadius(8)
-              .onChange((v: string) => { this.examId = v; })
-            TextInput({ placeholder: '申诉理由', text: this.reason })
-              .width('100%').height(44).backgroundColor(Tokens.SURFACE_ALT).borderRadius(8)
-              .onChange((v: string) => { this.reason = v; })
-            Button('提交').width('100%').height(44).borderRadius(999).backgroundColor(Tokens.PRIMARY)
-              .onClick(() => { this.submit(); })
-          }.alignItems(HorizontalAlign.Start).width('100%')
-        }
+    Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.back(); })
+        Text('成绩申诉').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+        SmallAction({ label: '去成绩页申诉', onTap: () => { router.pushUrl({ url: 'pages/ScorePage' }); } })
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
 
-        if (this.loading) {
-          LoadingView()
-        } else if (this.error.length > 0) {
-          ErrorBanner({ message: this.error })
-        } else {
-          ForEach(this.list, (appeal: AppealItem) => {
-            CardContainer() {
-              Column({ space: 4 }) {
-                Row() {
-                  Text(appeal.examName ? appeal.examName : (appeal.examId ? appeal.examId : '考试')).fontSize(15).layoutWeight(1)
-                  TagPill({ label: appeal.status ? appeal.status : '' })
-                }.width('100%')
-                if (appeal.reason) {
-                  Text(appeal.reason).fontSize(12).fontColor(Tokens.TEXT_SECONDARY)
-                }
-                if (appeal.reply) {
-                  Text('回复：' + appeal.reply).fontSize(12).fontColor(Tokens.SUCCESS)
-                }
-              }.alignItems(HorizontalAlign.Start).width('100%')
-            }
-          }, (appeal: AppealItem, index: number) => index.toString())
-        }
-      }.padding(16)
+      Row({ space: 8 }) {
+        Text('说').fontSize(12).fontColor(Tokens.PRIMARY).width(24).height(24).textAlign(TextAlign.Center)
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(12)
+        Text('如需申诉，请从“我的成绩”或“答题详情”中选择对应考试/题目发起，无需填写考试编号。')
+          .fontSize(12).fontColor(Tokens.PRIMARY_DARK).layoutWeight(1)
+      }
+      .width('100%').padding(12).margin(12)
+      .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(10)
+
+      if (this.loading) {
+        LoadingView()
+      } else if (this.error.length > 0) {
+        Column() { ErrorBanner({ message: this.error }) }.margin(16)
+      } else if (this.list.length === 0) {
+        EmptyView({ text: '暂无申诉记录，可从成绩页发起申诉' })
+      } else {
+        Scroll() {
+          Column({ space: 10 }) {
+            ForEach(this.list, (appeal: AppealItem, index: number) => {
+              CardContainer() {
+                Column({ space: 6 }) {
+                  Row({ space: 8 }) {
+                    Text(appeal.examName ? appeal.examName : '考试')
+                      .fontSize(15).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+                    TagPill({
+                      label: this.statusText(appeal.status),
+                      fg: this.statusFg(appeal.status),
+                      bg: this.statusBg(appeal.status)
+                    })
+                  }.width('100%')
+                  Text(appeal.questionNo ? '第 ' + String(appeal.questionNo) + ' 题' : '整场考试')
+                    .fontSize(13).fontColor(Tokens.PRIMARY)
+                  if (appeal.questionStem && appeal.questionStem.length > 0) {
+                    RichContent({ content: appeal.questionStem ? appeal.questionStem : '', fontSize: 13 })
+                  }
+                  Text(appeal.reason ? appeal.reason : '')
+                    .fontSize(14).fontColor(Tokens.TEXT_PRIMARY)
+                  if (appeal.reply && appeal.reply.length > 0) {
+                    Row({ space: 8 }) {
+                      TagPill({ label: '回复', fg: Tokens.PRIMARY, bg: Tokens.PRIMARY_SOFT })
+                      Text(appeal.reply).fontSize(13).fontColor(Tokens.PRIMARY_DARK).layoutWeight(1)
+                    }.width('100%').padding(10).backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(8)
+                  }
+                  Text(this.formatTime(appeal.createdAt)).fontSize(11).fontColor(Tokens.TEXT_TERTIARY)
+                }.alignItems(HorizontalAlign.Start).width('100%')
+              }
+            }, (appeal: AppealItem, index: number) => index.toString())
+            Row().height(16)
+          }.padding(12)
+        }.layoutWeight(1)
+      }
     }
     .width('100%').height('100%').backgroundColor(Tokens.BACKGROUND)
   }

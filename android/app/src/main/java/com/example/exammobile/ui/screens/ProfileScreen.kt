@@ -12,12 +12,10 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -57,39 +55,28 @@ fun ProfileScreen(authVm: AuthViewModel, nav: AppNav) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = PagePadding, vertical = 10.dp)
         ) {
-            GradientHero {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SectionCard(padding = 24.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(64.dp).clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.20f)),
+                        Modifier.size(56.dp).clip(CircleShape)
+                            .background(Tokens.Primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             displayName.take(1),
-                            color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold
+                            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold
                         )
                     }
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(displayName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            user?.username ?: "在线考试学员",
-                            fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.85f)
-                        )
-                    }
-                    Box(
-                        Modifier.clip(RoundedCornerShape(999.dp))
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text("学员", fontSize = 11.sp, color = Color.White)
+                        Text(user?.username ?: "在线考试学员", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Tokens.TextPrimary)
+                        Spacer(Modifier.height(4.dp))
+                        Text(displayName, fontSize = 13.sp, color = Tokens.TextSecondary)
                     }
                 }
             }
 
-            SectionHeader(title = "学习与成绩")
+            Spacer(Modifier.height(12.dp))
             SectionCard(padding = 14.dp) {
                 ListRow("我的成绩", icon = Icons.Filled.Star, iconTint = Tokens.Amber, iconBg = Tokens.AmberSoft, onClick = { nav.scores() })
                 DividerLine()
@@ -99,36 +86,25 @@ fun ProfileScreen(authVm: AuthViewModel, nav: AppNav) {
                 DividerLine()
                 ListRow("消息通知", icon = Icons.Filled.Notifications, iconTint = Tokens.Sky, iconBg = Tokens.SkySoft, onClick = { nav.notifications() })
                 DividerLine()
-                ListRow("考试组进度", icon = Icons.Filled.CheckCircle, iconTint = Tokens.Violet, iconBg = Tokens.VioletSoft, onClick = { nav.examGroups() })
-                DividerLine()
-                ListRow("排行榜", icon = Icons.Filled.Star, iconTint = Tokens.Primary, iconBg = Tokens.PrimarySoft, onClick = { nav.ranking() })
-            }
-
-            SectionHeader(title = "练习与成长")
-            SectionCard(padding = 14.dp) {
                 ListRow("在线练习", icon = Icons.Filled.Edit, iconTint = Tokens.Accent, iconBg = Tokens.AccentSoft, onClick = { nav.tab(Routes.PRACTICE) })
                 DividerLine()
                 ListRow("我的错题集", icon = Icons.Filled.Warning, iconTint = Tokens.Danger, iconBg = Tokens.DangerSoft, onClick = { nav.wrong() })
                 DividerLine()
-                ListRow("练习统计", icon = Icons.Filled.List, iconTint = Tokens.Sky, iconBg = Tokens.SkySoft, onClick = { nav.practiceStats() })
+                ListRow("考试组进度", icon = Icons.Filled.CheckCircle, iconTint = Tokens.Violet, iconBg = Tokens.VioletSoft, onClick = { nav.examGroups() })
                 DividerLine()
                 ListRow("会员中心", icon = Icons.Filled.ShoppingCart, iconTint = Tokens.Amber, iconBg = Tokens.AmberSoft, onClick = { nav.member() })
                 DividerLine()
                 ListRow("个人分析", icon = Icons.Filled.Info, iconTint = Tokens.Violet, iconBg = Tokens.VioletSoft, onClick = { nav.analysis() })
                 DividerLine()
-                ListRow("班级", icon = Icons.Filled.Person, iconTint = Tokens.Coral, iconBg = Tokens.CoralSoft, onClick = { nav.classes() })
+                ListRow("设备管理", icon = Icons.Filled.Settings, iconTint = Tokens.Slate, iconBg = Tokens.SlateSoft, onClick = { nav.device() })
             }
 
-            SectionHeader(title = "账号与安全")
+            Spacer(Modifier.height(12.dp))
             SectionCard(padding = 14.dp) {
-                ListRow("人脸核验", icon = Icons.Filled.Face, iconTint = Tokens.Sky, iconBg = Tokens.SkySoft, onClick = { nav.face() })
-                DividerLine()
-                ListRow("设备管理", icon = Icons.Filled.Settings, iconTint = Tokens.Slate, iconBg = Tokens.SlateSoft, onClick = { nav.device() })
-                DividerLine()
                 ListRow("修改密码", icon = Icons.Filled.Lock, iconTint = Tokens.Primary, iconBg = Tokens.PrimarySoft, onClick = { nav.resetPassword() })
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(24.dp))
             Box(
                 Modifier
                     .fillMaxWidth()

@@ -1,3 +1,4 @@
+import router from '@ohos.router';
 import promptAction from '@ohos.promptAction';
 import picker from '@ohos.file.picker';
 import fs from '@ohos.file.fs';
@@ -97,6 +98,14 @@ struct FacePage {
   build() {
     Scroll() {
       Column({ space: 12 }) {
+        Row({ space: 10 }) {
+          Text('返回')
+            .fontSize(12).fontColor(Tokens.PRIMARY)
+            .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+            .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+            .onClick(() => { router.back(); })
+          Text('人脸核验').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+        }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
         if (this.loading) {
           LoadingView()
         } else if (this.error.length > 0) {

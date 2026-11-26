@@ -1,8 +1,14 @@
 import Foundation
+import Combine
+
+enum MainTabValue: Int, Hashable {
+    case home, exams, practice, classes, profile
+}
 
 final class AppEnvironment: ObservableObject {
     let session: Session
     let repository: CandidateRepository
+    @Published var selectedTab: MainTabValue = .home
 
     init() {
         let session = Session()

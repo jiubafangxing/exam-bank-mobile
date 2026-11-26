@@ -11,89 +11,94 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** 与 shared/design/tokens.json 一一对应的颜色令牌。 */
+/** 与 shared/design/tokens.json 一一对应的颜色令牌（小程序端奶油绿风格）。 */
 object Tokens {
-    val Primary = Color(0xFF1F5F99)
-    val PrimaryDeep = Color(0xFF103A5C)
-    val PrimaryDark = Color(0xFF16466F)
-    val PrimaryLight = Color(0xFF5AA7EA)
-    val PrimarySoft = Color(0xFFE8F1FA)
-    val Background = Color(0xFFF4F6FB)
-    val Surface = Color(0xFFFFFFFF)
-    val SurfaceAlt = Color(0xFFEEF3F8)
-    val TextPrimary = Color(0xFF1F2937)
-    val TextSecondary = Color(0xFF8A94A6)
-    val TextTertiary = Color(0xFF94A3B8)
-    val Border = Color(0xFFE2EAF3)
-    val BorderStrong = Color(0xFFCBD5E1)
-    val Success = Color(0xFF15803D)
-    val SuccessSoft = Color(0xFFECFDF5)
-    val Warning = Color(0xFFB45309)
-    val WarningSoft = Color(0xFFFFFBEB)
-    val Danger = Color(0xFFC0392B)
-    val DangerSoft = Color(0xFFFDF2F2)
+    val Primary = Color(0xFF7BB661)
+    val PrimaryDeep = Color(0xFF4F7A33)
+    val PrimaryDark = Color(0xFF62963F)
+    val PrimaryLight = Color(0xFF9CCB84)
+    val PrimarySoft = Color(0xFFE2EFD8)
+    val PrimaryLine = Color(0xFFC7DFB4)
+    val OnPrimary = Color(0xFF161A14)
+    val Background = Color(0xFFF5F4EB)
+    val Surface = Color(0xFFFFFDF6)
+    val SurfaceAlt = Color(0xFFFBF7E8)
+    val Cream = Color(0xFFFBF7E8)
+    val TextPrimary = Color(0xFF23271F)
+    val TextSecondary = Color(0xFF8B9180)
+    val TextTertiary = Color(0xFFAEB4A4)
+    val Border = Color(0xFFE8E7DC)
+    val BorderStrong = Color(0xFFC7DFB4)
+    val Success = Color(0xFF62963F)
+    val SuccessSoft = Color(0xFFE2EFD8)
+    val Warning = Color(0xFFA87417)
+    val WarningSoft = Color(0xFFFBF0D5)
+    val Danger = Color(0xFFC65F4A)
+    val DangerSoft = Color(0xFFF9E7E1)
     val Info = Color(0xFF6D28D9)
     val InfoSoft = Color(0xFFF5F3FF)
     val Pink = Color(0xFFBE185D)
     val PinkSoft = Color(0xFFFDF2F8)
+    val Overlay = Color(0x66000000)
+    val White = Color(0xFFFFFFFF)
 
-    val Accent = Color(0xFF2FA6A0)
-    val AccentSoft = Color(0xFFE6F7F5)
-    val Coral = Color(0xFFE56B6F)
-    val CoralSoft = Color(0xFFFDECEE)
+    val Accent = Color(0xFFF0B23E)
+    val AccentSoft = Color(0xFFFBF0D5)
+    val Coral = Color(0xFFC65F4A)
+    val CoralSoft = Color(0xFFF9E7E1)
     val Violet = Color(0xFF7C5CFC)
     val VioletSoft = Color(0xFFF0EDFF)
-    val Amber = Color(0xFFF59E0B)
-    val AmberSoft = Color(0xFFFFF5E5)
-    val Sky = Color(0xFF0EA5E9)
-    val SkySoft = Color(0xFFE6F6FE)
-    val Slate = Color(0xFF64748B)
-    val SlateSoft = Color(0xFFEEF2F7)
-    val Rose = Color(0xFFEC4899)
-    val RoseSoft = Color(0xFFFDECF4)
-    val HeroEnd = Color(0xFF4F46E5)
+    val Amber = Color(0xFFE9A23B)
+    val AmberSoft = Color(0xFFFBF0D5)
+    val Sky = Color(0xFF6B9F8E)
+    val SkySoft = Color(0xFFE9F3EE)
+    val Slate = Color(0xFF7B806F)
+    val SlateSoft = Color(0xFFF1F1E8)
+    val Rose = Color(0xFFC77D5A)
+    val RoseSoft = Color(0xFFF8EDE4)
+    val HeroEnd = Color(0xFFFBF7E8)
 
-    /** 渐变（与 tokens.gradient 对应）。 */
-    val PrimaryGradient = Brush.linearGradient(listOf(PrimaryDark, Primary, Color(0xFF2F80C8)))
-    val HeroGradient = Brush.linearGradient(listOf(Primary, HeroEnd))
+    /** 渐变（与 tokens.gradient 对应）：主视觉改为柔和奶油绿。 */
+    val PrimaryGradient = Brush.linearGradient(listOf(Primary, Color(0xFF8FC57A)))
+    val HeroGradient = Brush.linearGradient(listOf(PrimarySoft, Cream, Surface))
     val AccentGradient = Brush.linearGradient(listOf(Primary, Accent))
-    val SuccessGradient = Brush.linearGradient(listOf(Success, Color(0xFF34D399)))
-    val DangerGradient = Brush.linearGradient(listOf(Danger, Coral))
+    val SuccessGradient = Brush.linearGradient(listOf(Success, Color(0xFF8FC57A)))
+    val DangerGradient = Brush.linearGradient(listOf(Danger, Color(0xFFE59A83)))
     val GoldGradient = Brush.linearGradient(listOf(Warning, Amber))
 
-    /** 首页/快捷入口配色盘（让图标块有层次，而不是一片纯色）。 */
+    /** 首页/快捷入口配色盘。 */
     data class Palette(val color: Color, val bg: Color)
 
     val iconPalette = listOf(
-        Palette(Primary, PrimarySoft),
-        Palette(Accent, AccentSoft),
+        Palette(PrimaryDark, PrimarySoft),
+        Palette(PrimaryDeep, Color(0xFFEEF5E6)),
+        Palette(Warning, WarningSoft),
         Palette(Coral, CoralSoft),
-        Palette(Violet, VioletSoft),
-        Palette(Amber, AmberSoft),
-        Palette(Sky, SkySoft),
         Palette(Slate, SlateSoft),
-        Palette(Rose, RoseSoft)
+        Palette(Sky, SkySoft),
+        Palette(Color(0xFFB07A2A), Color(0xFFF8EFDF)),
+        Palette(Color(0xFF5E7A4A), Color(0xFFEDF3E6))
     )
 
     fun palette(index: Int): Palette = iconPalette[index.mod(iconPalette.size)]
 
     fun typeColor(type: String): Pair<Color, Color> = when (type.uppercase()) {
-        "SINGLE" -> Color(0xFF1F5F99) to Color(0xFFEEF6FF)
+        "SINGLE" -> PrimaryDark to PrimarySoft
         "MULTIPLE" -> Color(0xFF6D28D9) to Color(0xFFF5F3FF)
-        "JUDGE" -> Color(0xFF15803D) to Color(0xFFECFDF5)
-        "FILL" -> Color(0xFFB45309) to Color(0xFFFFF7ED)
-        "ESSAY" -> Color(0xFFBE185D) to Color(0xFFFDF2F8)
-        else -> Color(0xFF1F5F99) to Color(0xFFEEF6FF)
+        "JUDGE" -> Success to SuccessSoft
+        "FILL" -> Warning to WarningSoft
+        "ESSAY" -> Coral to CoralSoft
+        else -> PrimaryDark to PrimarySoft
     }
 }
 
 private val ColorScheme = lightColorScheme(
     primary = Tokens.Primary,
-    onPrimary = Color.White,
+    onPrimary = Tokens.OnPrimary,
     primaryContainer = Tokens.PrimarySoft,
-    onPrimaryContainer = Tokens.PrimaryDark,
+    onPrimaryContainer = Tokens.PrimaryDeep,
     secondary = Tokens.Accent,
-    onSecondary = Color.White,
+    onSecondary = Tokens.OnPrimary,
     secondaryContainer = Tokens.AccentSoft,
     tertiary = Tokens.Violet,
     background = Tokens.Background,

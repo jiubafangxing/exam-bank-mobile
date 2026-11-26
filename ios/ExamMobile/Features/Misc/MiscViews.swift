@@ -11,48 +11,64 @@ struct ScoreView: View {
     @State private var total = 0
     @State private var loading = true
     @State private var loadingMore = false
-    @State private var error: String?
+    @State private var errorText = ""
+    @State private var appealVisible = false
+    @State private var appealExamId = ""
+    @State private var toast: String?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                GradientHero {
-                    Text("我的成绩")
-                        .font(.system(size: 21, weight: .bold))
-                        .foregroundColor(.white)
-                    Text("每一次考试都是成长的刻度，继续稳稳向前。")
-                        .font(.system(size: 13))
-                        .foregroundColor(Color.white.opacity(0.88))
-                        .padding(.top, 5)
-                }
-                SectionHeader(title: "成绩记录")
                 if loading && records.isEmpty {
                     LoadingView()
-                } else if let error = error, records.isEmpty {
-                    ErrorBanner(message: error).padding(.horizontal, 16)
+                } else if !errorText.isEmpty && records.isEmpty {
+                    ErrorBanner(message: errorText)
                 } else if records.isEmpty {
                     EmptyStateView(text: "暂无成绩记录")
                 } else {
                     ForEach(records) { score in
                         SectionCard {
                             HStack {
-                                Text(score.examName ?? "考试").font(.system(size: 15, weight: .semibold)).foregroundColor(Tokens.textPrimary).lineLimit(1)
+                                Text(score.examName ?? "考试")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundColor(Tokens.textPrimary)
+                                    .lineLimit(1)
                                 Spacer()
-                                Text(Formatters.scoreText(score.totalScore)).font(.system(size: 24, weight: .bold)).foregroundColor(Tokens.primary)
+                                Text(Formatters.scoreText(score.totalScore))
+                                    .font(.system(size: 24, weight: .bold))
+                                    .foregroundColor(Tokens.primary)
+                            }
+                            HStack(spacing: 16) {
+                                Text("客观题：\(Formatters.scoreText(score.objectiveScore))")
+                                Text("主观题：\(Formatters.scoreText(score.subjectiveScore))")
+                                TagPill(
+                                    text: score.status == "PUBLISHED" ? "已发布" : "待发布",
+                                    fg: score.status == "PUBLISHED" ? Tokens.success : Tokens.warning,
+                                    bg: score.status == "PUBLISHED" ? Tokens.successSoft : Tokens.warningSoft
+                                )
+                            }
+                            .font(.system(size: 13))
+                            .foregroundColor(Tokens.textSecondary)
+                            if let published = score.publishedAt, !published.isEmpty {
+                                Text("发布时间：\(published)")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Tokens.textTertiary)
+                                    .padding(.top, 6)
                             }
                             HStack {
-                                Text("客观题 \(Formatters.scoreText(score.objectiveScore))").font(.system(size: 12)).foregroundColor(Tokens.textSecondary)
-                                Text("主观题 \(Formatters.scoreText(score.subjectiveScore))").font(.system(size: 12)).foregroundColor(Tokens.textSecondary)
-                                Spacer()
-                                if score.status == "PUBLISHED" {
-                                    TagPill(text: "已发布", fg: Tokens.success, bg: Tokens.successSoft)
-                                } else {
-                                    TagPill(text: "待发布", fg: Tokens.warning, bg: Tokens.warningSoft)
+                                Spacer(minLength: 0)
+                                Button("成绩申诉") {
+                                    appealExamId = score.examId ?? ""
+                                    appealVisible = true
                                 }
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(Tokens.primary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Tokens.primarySoft)
+                                .clipShape(Capsule())
                             }
-                            if let published = score.publishedAt, !published.isEmpty {
-                                Text("发布时间：\(published)").font(.system(size: 11)).foregroundColor(Tokens.textTertiary)
-                            }
+                            .padding(.top, 8)
                         }
                     }
                     if records.count < total {
@@ -70,6 +86,20 @@ struct ScoreView: View {
         .navigationTitle("我的成绩")
         .navigationBarTitleDisplayMode(.inline)
         .task { if records.isEmpty { await load(1) } }
+        .sheet(isPresented: $appealVisible) {
+            AppealDialogView(
+                examId: appealExamId,
+                attemptId: nil,
+                paperQuestionId: nil,
+                questionId: nil,
+                titleText: "成绩申诉（整场考试）",
+                questionLabel: nil,
+                isPresented: $appealVisible
+            ) {
+                toast = "申诉已提交，请等待处理"
+            }
+        }
+        .toast($toast)
     }
 
     private func load(_ nextPage: Int) async {
@@ -81,9 +111,9 @@ struct ScoreView: View {
             records = nextPage == 1 ? recs : records + recs
             total = res.total ?? records.count
             page = nextPage
-            error = nil
+            errorText = ""
         } catch {
-            self.error = (error as? ApiError)?.errorDescription ?? "加载失败"
+            errorText = (error as? ApiError)?.errorDescription ?? "加载失败"
         }
     }
 }
@@ -96,83 +126,42 @@ struct AnalysisView: View {
             let weak = (a.weakPoints?.isEmpty == false ? (a.weakPoints ?? []) : (a.weakestTypes ?? []))
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    GradientHero {
-                        Text("学习分析")
-                            .font(.system(size: 21, weight: .bold))
-                            .foregroundColor(.white)
-                        Text("看清优势与薄弱点，把时间用在最需要的地方。")
-                            .font(.system(size: 13))
-                            .foregroundColor(Color.white.opacity(0.88))
-                            .padding(.top, 5)
-                    }
-                    SectionHeader(title: "学习总览")
-                    HStack(spacing: 10) {
-                        StatTile(
-                            label: "总考试",
-                            value: "\(a.totalExams ?? 0)",
-                            tint: Tokens.primary,
-                            bg: Tokens.primarySoft
-                        )
-                        StatTile(
-                            label: "已参加",
-                            value: "\(a.attendedExams ?? a.totalExams ?? 0)",
-                            tint: Tokens.accent,
-                            bg: Tokens.accentSoft
-                        )
-                        StatTile(
-                            label: "平均分",
-                            value: Formatters.scoreText(a.avgScore ?? a.averageScore),
-                            tint: Tokens.amber,
-                            bg: Tokens.amberSoft
-                        )
-                        StatTile(
-                            label: "及格率",
-                            value: "\(Int((a.passRate ?? 0) * 100))%",
-                            tint: Tokens.success,
-                            bg: Tokens.successSoft
-                        )
-                    }
                     SectionCard {
                         HStack(spacing: 10) {
-                            StatTile(
-                                label: "最低分",
-                                value: Formatters.scoreText(a.lowestScore),
-                                tint: Tokens.coral,
-                                bg: Tokens.coralSoft
-                            )
-                            StatTile(
-                                label: "最高分",
-                                value: Formatters.scoreText(a.highestScore),
-                                tint: Tokens.violet,
-                                bg: Tokens.violetSoft
-                            )
+                            StatTile(label: "总考试", value: "\(a.totalExams ?? 0)", tint: Tokens.primary, bg: Tokens.primarySoft)
+                            StatTile(label: "已参加", value: "\(a.attendedExams ?? 0)", tint: Tokens.accent, bg: Tokens.accentSoft)
+                            StatTile(label: "平均分", value: a.avgScore == nil && a.averageScore == nil ? "-" : Formatters.scoreText(a.avgScore ?? a.averageScore), tint: Tokens.amber, bg: Tokens.amberSoft)
+                            StatTile(label: "及格率", value: a.passRate == nil ? "-" : "\(Int(a.passRate!))%", tint: Tokens.success, bg: Tokens.successSoft)
                         }
-                        if let minutes = a.studyMinutes, minutes > 0 {
-                            KeyValueRow(label: "学习时长", value: "\(minutes) 分钟").padding(.top, 8)
+                    }
+                    SectionCard {
+                        Text("分数范围")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Tokens.textPrimary)
+                        HStack {
+                            Text("最低：\(a.lowestScore == nil ? "-" : Formatters.scoreText(a.lowestScore))")
+                            Spacer()
+                            Text("最高：\(a.highestScore == nil ? "-" : Formatters.scoreText(a.highestScore))")
                         }
+                        .font(.system(size: 13))
+                        .foregroundColor(Tokens.textSecondary)
+                        .padding(.top, 8)
                     }
                     if !weak.isEmpty {
-                        SectionTitle("薄弱知识点")
                         SectionCard {
+                            Text("薄弱知识点")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(Tokens.textPrimary)
                             HStack(spacing: 8) {
-                                ForEach(weak, id: \.self) { t in
-                                    TagPill(text: Formatters.questionTypeLabel(t), fg: Tokens.warning, bg: Tokens.warningSoft)
+                                ForEach(weak, id: \.self) { point in
+                                    TagPill(text: point, fg: Tokens.warning, bg: Tokens.warningSoft)
                                 }
                             }
+                            .padding(.top, 8)
                         }
                     }
-                    if let trend = a.trend, !trend.isEmpty {
-                        SectionTitle("成绩趋势")
-                        SectionCard {
-                            ForEach(trend) { point in
-                                HStack {
-                                    Text(point.label ?? "").font(.system(size: 13)).foregroundColor(Tokens.textSecondary)
-                                    Spacer()
-                                    Text(Formatters.scoreText(point.value)).font(.system(size: 14, weight: .semibold)).foregroundColor(Tokens.primary)
-                                }
-                                .padding(.vertical, 5)
-                            }
-                        }
+                    if (a.totalExams ?? 0) == 0 {
+                        EmptyStateView(text: "暂无考试数据")
                     }
                 }
                 .padding(16)
@@ -205,8 +194,8 @@ struct RankingView: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("排行", selection: $tab) {
-                Text("积分榜").tag(0)
-                Text("班级榜").tag(1)
+                Text("积分排行").tag(0)
+                Text("班级排行").tag(1)
             }
             .pickerStyle(.segmented)
             .padding(16)
@@ -515,7 +504,9 @@ struct MemberView: View {
 
     @State private var reload = 0
     @State private var toast: String?
-    @State private var buying = false
+    @State private var buyingId = ""
+    @State private var payingId = ""
+    @State private var cancelingId = ""
     @State private var handledPending = false
 
     init(pendingBizType: String? = nil, pendingBizId: String? = nil) {
@@ -533,27 +524,60 @@ struct MemberView: View {
             let (profile, levels, orders) = data
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    GradientHero(gradient: Tokens.goldGradient) {
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("\(profile.realName ?? "我") · \(memberLevelText(profile))")
-                                    .font(.system(size: 19, weight: .bold))
-                                    .foregroundColor(.white)
-                                Text(memberExpiryText(profile))
-                                    .font(.system(size: 12))
-                                    .foregroundColor(Color.white.opacity(0.90))
+                    SectionCard {
+                        HStack(alignment: .center, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("\(profile.realName ?? "我") · \(levelText(profile, levels: levels))")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundColor(Tokens.textPrimary)
+                                if let expiry = profile.vipExpireAt, !expiry.isEmpty {
+                                    Text("VIP 有效期至 \(formatTime(expiry))")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Tokens.textSecondary)
+                                } else if let code = profile.levelCode, code != "BASIC" {
+                                    Text("长期有效")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Tokens.textSecondary)
+                                } else {
+                                    Text("基础会员，购买等级享专属考试与练习")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Tokens.textSecondary)
+                                }
                             }
                             Spacer(minLength: 0)
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text("\(profile.pointsBalance ?? profile.points ?? 0)")
-                                    .font(.system(size: 26, weight: .bold))
-                                    .foregroundColor(.white)
-                                Text("积分余额")
-                                    .font(.system(size: 11))
-                                    .foregroundColor(Color.white.opacity(0.85))
+                            NavigationLink(value: Route.points) {
+                                VStack(spacing: 2) {
+                                    Text("\(profile.pointsBalance ?? profile.points ?? 0)")
+                                        .font(.system(size: 22, weight: .bold))
+                                        .foregroundColor(Tokens.textPrimary)
+                                    Text("积分 ›")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Tokens.textSecondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    NavigationLink(value: Route.points) {
+                        SectionCard {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("积分中心")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundColor(Tokens.textPrimary)
+                                    Text("查看积分明细，使用积分参加练习或兑换会员")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(Tokens.textSecondary)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(Tokens.textTertiary)
                             }
                         }
                     }
+                    .buttonStyle(.plain)
 
                     SectionHeader(title: "会员等级")
                     if levels.isEmpty {
@@ -561,36 +585,42 @@ struct MemberView: View {
                     } else {
                         ForEach(levels) { level in
                             SectionCard {
-                                HStack {
+                                HStack(alignment: .top) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(level.name ?? "")
-                                            .font(.system(size: 15, weight: .semibold))
+                                            .font(.system(size: 16, weight: .semibold))
                                             .foregroundColor(Tokens.textPrimary)
                                         Text("\(level.durationDays ?? 0) 天 · \(level.description ?? "")")
                                             .font(.system(size: 12))
                                             .foregroundColor(Tokens.textSecondary)
+                                        if !level.benefitsText.isEmpty {
+                                            Text(level.benefitsText)
+                                                .font(.system(size: 12))
+                                                .foregroundColor(Tokens.primary)
+                                                .lineSpacing(3)
+                                        }
                                     }
-                                    Spacer()
-                                    Text("¥\(Formatters.scoreText(level.price))")
-                                        .font(.system(size: 16, weight: .bold))
+                                    Spacer(minLength: 0)
+                                    Text("￥\(Formatters.scoreText(level.price))")
+                                        .font(.system(size: 18, weight: .bold))
                                         .foregroundColor(Tokens.danger)
                                 }
-                                SecondaryButton(title: buying ? "处理中…" : "立即开通") {
-                                    guard !buying, let code = level.code else { return }
-                                    buying = true
-                                    Task { @MainActor in
-                                        do {
-                                            let order = try await env.repository.createOrder(bizType: "VIP", bizId: code)
-                                            _ = try await env.repository.payOrder(order.id ?? "")
-                                            toast = "开通成功"
-                                            reload += 1
-                                        } catch {
-                                            toast = (error as? ApiError)?.errorDescription ?? "开通失败"
-                                        }
-                                        buying = false
+                                HStack {
+                                    Button {
+                                        buy(level)
+                                    } label: {
+                                        Text(buyingId == (level.id ?? level.code ?? "") ? "处理中…" : (profile.levelCode == level.code ? "续费" : "立即开通"))
+                                            .font(.system(size: 13, weight: .medium))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 18)
+                                            .padding(.vertical, 8)
+                                            .background(profile.levelCode == level.code ? Tokens.warning : Tokens.primary)
+                                            .clipShape(Capsule())
                                     }
+                                    .buttonStyle(.plain)
+                                    .disabled(!buyingId.isEmpty)
+                                    Spacer(minLength: 0)
                                 }
-                                .disabled(buying)
                                 .padding(.top, 8)
                             }
                         }
@@ -602,54 +632,32 @@ struct MemberView: View {
                     } else {
                         ForEach(orders) { order in
                             SectionCard {
-                                HStack {
+                                HStack(alignment: .top) {
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text(
-                                            bizText(order.bizType)
-                                                + ((order.bizType == "VIP" && !(order.bizId ?? "").isEmpty) ? " / \(order.bizId!)" : "")
-                                        )
-                                        .font(.system(size: 14, weight: .medium))
-                                        .foregroundColor(Tokens.textPrimary)
-                                        Text("\(order.orderNo ?? "") · \(order.createdAt ?? "")")
+                                        Text(bizText(order.bizType) + (order.bizType == "VIP" ? " / \(order.bizId ?? "")" : ""))
+                                            .font(.system(size: 15, weight: .medium))
+                                            .foregroundColor(Tokens.textPrimary)
+                                        Text("\(order.orderNo ?? "") · \(formatTime(order.createdAt))")
                                             .font(.system(size: 11))
                                             .foregroundColor(Tokens.textSecondary)
                                     }
-                                    Spacer()
+                                    Spacer(minLength: 0)
                                     VStack(alignment: .trailing, spacing: 4) {
-                                        Text("¥\(Formatters.scoreText(order.amount))")
+                                        Text("￥\(Formatters.scoreText(order.amount))")
                                             .font(.system(size: 15, weight: .semibold))
                                             .foregroundColor(Tokens.danger)
-                                        TagPill(
-                                            text: Formatters.orderStatusLabel(order.status),
-                                            fg: orderTag(order.status).0,
-                                            bg: orderTag(order.status).1
-                                        )
+                                        TagPill(text: Formatters.orderStatusLabel(order.status), fg: orderTag(order.status).0, bg: orderTag(order.status).1)
                                     }
                                 }
-                                if ["CREATED", "UNPAID", "PENDING"].contains(order.status ?? "") {
-                                    HStack(spacing: 12) {
-                                        SecondaryButton(title: "继续支付") {
-                                            Task { @MainActor in
-                                                do {
-                                                    _ = try await env.repository.payOrder(order.id ?? "")
-                                                    toast = "支付成功"
-                                                    reload += 1
-                                                } catch {
-                                                    toast = (error as? ApiError)?.errorDescription ?? "支付失败"
-                                                }
-                                            }
+                                if order.status == "CREATED" {
+                                    HStack(spacing: 10) {
+                                        SecondaryButton(title: payingId == (order.id ?? "") ? "支付中…" : "继续支付") {
+                                            pay(order)
                                         }
-                                        SecondaryButton(title: "取消") {
-                                            Task { @MainActor in
-                                                do {
-                                                    _ = try await env.repository.cancelOrder(order.id ?? "")
-                                                    toast = "已取消"
-                                                    reload += 1
-                                                } catch {
-                                                    toast = (error as? ApiError)?.errorDescription ?? "取消失败"
-                                                }
-                                            }
+                                        SecondaryButton(title: cancelingId == (order.id ?? "") ? "取消中…" : "取消") {
+                                            cancel(order)
                                         }
+                                        Spacer(minLength: 0)
                                     }
                                     .padding(.top, 8)
                                 }
@@ -668,6 +676,58 @@ struct MemberView: View {
         .task { await handlePendingOrder() }
     }
 
+    private func levelText(_ profile: MemberProfile, levels: [MemberLevel]) -> String {
+        if profile.levelCode == nil || profile.levelCode == "BASIC" { return "基础会员" }
+        if let found = levels.first(where: { $0.code == profile.levelCode }) { return found.name ?? profile.levelCode ?? "会员" }
+        return profile.levelName ?? profile.levelCode ?? "会员"
+    }
+
+    private func buy(_ level: MemberLevel) {
+        guard buyingId.isEmpty, let code = level.code, !code.isEmpty else { return }
+        buyingId = level.id ?? code
+        Task { @MainActor in
+            do {
+                let order = try await env.repository.createOrder(bizType: "VIP", bizId: code)
+                _ = try await env.repository.payOrder(order.id ?? "")
+                toast = "\(level.name ?? "购买")成功"
+                reload += 1
+            } catch {
+                toast = (error as? ApiError)?.errorDescription ?? "开通失败"
+            }
+            buyingId = ""
+        }
+    }
+
+    private func pay(_ order: OrderItem) {
+        guard let id = order.id, !id.isEmpty else { return }
+        payingId = id
+        Task { @MainActor in
+            do {
+                _ = try await env.repository.payOrder(id)
+                toast = "支付成功"
+                reload += 1
+            } catch {
+                toast = (error as? ApiError)?.errorDescription ?? "支付失败"
+            }
+            payingId = ""
+        }
+    }
+
+    private func cancel(_ order: OrderItem) {
+        guard let id = order.id, !id.isEmpty else { return }
+        cancelingId = id
+        Task { @MainActor in
+            do {
+                _ = try await env.repository.cancelOrder(id)
+                toast = "订单已取消"
+                reload += 1
+            } catch {
+                toast = (error as? ApiError)?.errorDescription ?? "取消失败"
+            }
+            cancelingId = ""
+        }
+    }
+
     @MainActor
     private func handlePendingOrder() async {
         guard !handledPending else { return }
@@ -676,15 +736,9 @@ struct MemberView: View {
         handledPending = true
         do {
             let all = try await env.repository.orders()
-            var order = all.first {
-                $0.bizType == bizType
-                    && $0.bizId == bizId
-                    && ["CREATED", "PAID"].contains($0.status ?? "")
-            }
-            if order == nil {
-                order = try await env.repository.createOrder(bizType: bizType, bizId: bizId)
-            }
-            if let order = order, order.status != "PAID" {
+            if all.contains(where: { $0.bizType == bizType && $0.bizId == bizId }) { return }
+            let order = try await env.repository.createOrder(bizType: bizType, bizId: bizId)
+            if order.status != "PAID" {
                 _ = try await env.repository.payOrder(order.id ?? "")
             }
             toast = "支付成功"
@@ -694,20 +748,9 @@ struct MemberView: View {
         }
     }
 
-    private func memberLevelText(_ profile: MemberProfile) -> String {
-        if let name = profile.levelName, !name.isEmpty { return name }
-        if profile.levelCode == "BASIC" || profile.levelCode == nil { return "基础会员" }
-        return profile.levelCode ?? "会员"
-    }
-
-    private func memberExpiryText(_ profile: MemberProfile) -> String {
-        if let expire = profile.vipExpireAt, !expire.isEmpty {
-            return "VIP 有效期至 \(expire)"
-        }
-        if let code = profile.levelCode, code != "BASIC" {
-            return "长期有效"
-        }
-        return "基础会员，购买等级享专属考试与练习"
+    private func formatTime(_ value: String?) -> String {
+        guard let value = value, !value.isEmpty else { return "-" }
+        return value.replacingOccurrences(of: "T", with: " ").prefix(16).description
     }
 
     private func bizText(_ biz: String?) -> String {
@@ -748,6 +791,13 @@ struct NotificationView: View {
                     ForEach(list) { item in
                         SectionCard(padding: 14) {
                             notificationContent(item)
+                        }
+                        .overlay(alignment: .leading) {
+                            if item.read != true {
+                                Rectangle()
+                                    .fill(Tokens.primary)
+                                    .frame(width: 3)
+                            }
                         }
                     }
                 }
@@ -877,47 +927,109 @@ struct NotificationView: View {
 
 struct CalendarView: View {
     @EnvironmentObject var env: AppEnvironment
+    @State private var selectedDate: Date?
+    @State private var pickDate = Date()
+    @State private var showPicker = false
+    @State private var toast: String?
 
     var body: some View {
-        RemoteContent(
-            loader: { try await env.repository.calendar() },
-            emptyCheck: { $0.isEmpty },
-            emptyText: "暂无安排"
-        ) { list in
+        RemoteContent(loader: { try await env.repository.calendar() }, emptyCheck: { $0.isEmpty }, emptyText: "暂无考试安排") { list in
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    GradientHero {
-                        Text("考试日历")
-                            .font(.system(size: 21, weight: .bold))
-                            .foregroundColor(.white)
-                        Text("考试与学习安排一目了然，提前规划每一天。")
-                            .font(.system(size: 13))
-                            .foregroundColor(Color.white.opacity(0.88))
-                            .padding(.top, 5)
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Text(selectedDate == nil ? "全部考试安排" : "\(dateKey(selectedDate!)) 的考试安排")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Tokens.textPrimary)
+                        Spacer(minLength: 0)
+                        SmallAction(text: selectedDate == nil ? "选择日期" : "看全部") {
+                            if selectedDate == nil {
+                                pickDate = Date()
+                                showPicker = true
+                            } else {
+                                selectedDate = nil
+                            }
+                        }
                     }
-                    SectionHeader(title: "日程安排")
-                    ForEach(list) { item in
-                        SectionCard {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(item.title ?? "").font(.system(size: 15, weight: .medium))
-                                    Text([item.date, item.startTime, item.endTime].compactMap { $0 }.joined(separator: " "))
-                                        .font(.system(size: 12)).foregroundColor(Tokens.textSecondary)
-                                }
-                                Spacer()
-                                if let type = item.type, !type.isEmpty {
-                                    TagPill(text: type)
+                    let events = filtered(list)
+                    if events.isEmpty {
+                        EmptyStateView(text: "暂无考试安排")
+                    } else {
+                        ForEach(events) { item in
+                            SectionCard {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(item.examName ?? item.title ?? "考试")
+                                            .font(.system(size: 15, weight: .medium))
+                                            .foregroundColor(Tokens.textPrimary)
+                                        Text("\(formatTime(item.startTime)) ~ \(formatTime(item.endTime))")
+                                            .font(.system(size: 12))
+                                            .foregroundColor(Tokens.textSecondary)
+                                    }
+                                    Spacer(minLength: 0)
+                                    if let status = item.status, !status.isEmpty {
+                                        TagPill(text: status, fg: Tokens.primary, bg: Tokens.primarySoft)
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 .padding(16)
+                .onAppear { calendarCache = list }
             }
         }
         .pageBackground()
         .navigationTitle("考试日历")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("选择日期") { pickDate = Date(); showPicker = true }
+                    .font(.system(size: 13))
+            }
+        }
+        .sheet(isPresented: $showPicker) {
+            NavigationStack {
+                DatePicker("选择日期", selection: $pickDate, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .padding(16)
+                    .navigationTitle("选择日期")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarLeading) {
+                            Button("取消") { showPicker = false }
+                        }
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            Button("确定") {
+                                selectedDate = pickDate
+                                showPicker = false
+                                let key = dateKey(pickDate)
+                                let count = filtered(calendarCache).filter { ($0.startTime ?? "").hasPrefix(key) || ($0.date ?? "").hasPrefix(key) }.count
+                                toast = count > 0 ? "\(key) 有 \(count) 场考试" : "\(key) 无考试安排"
+                            }
+                        }
+                    }
+            }
+        }
+        .toast($toast)
+    }
+
+    @State private var calendarCache: [CalendarItem] = []
+
+    private func filtered(_ list: [CalendarItem]) -> [CalendarItem] {
+        guard let selected = selectedDate else { return list }
+        let key = dateKey(selected)
+        return list.filter { ($0.startTime ?? "").hasPrefix(key) || ($0.date ?? "").hasPrefix(key) }
+    }
+
+    private func dateKey(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    private func formatTime(_ value: String?) -> String {
+        guard let value = value, !value.isEmpty else { return "-" }
+        return value.replacingOccurrences(of: "T", with: " ").prefix(16).description
     }
 }
 
@@ -925,63 +1037,92 @@ struct CalendarView: View {
 
 struct AppealView: View {
     @EnvironmentObject var env: AppEnvironment
-    @State private var showDialog = false
-    @State private var examId = ""
-    @State private var reason = ""
-    @State private var reload = 0
-    @State private var toast: String?
 
     var body: some View {
-        RemoteContent(loader: { try await env.repository.appeals() }, emptyCheck: { $0.isEmpty }) { list in
+        RemoteContent(loader: { try await env.repository.appeals() }, emptyCheck: { $0.isEmpty }, emptyText: "暂无申诉记录，可从成绩页发起申诉") { list in
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("如需申诉，请从“我的成绩”或“答题详情”中选择对应考试/题目发起，无需填写考试编号。")
+                        .font(.system(size: 13))
+                        .foregroundColor(Tokens.primary)
+                        .lineSpacing(4)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Tokens.primarySoft)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     ForEach(list) { appeal in
                         SectionCard {
                             HStack {
-                                Text(appeal.examName ?? appeal.examId ?? "考试").font(.system(size: 15, weight: .medium))
+                                Text(appeal.examName ?? "考试")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(Tokens.textPrimary)
                                 Spacer()
-                                TagPill(text: appeal.status ?? "")
+                                TagPill(text: statusText(appeal.status), fg: statusTag(appeal.status).0, bg: statusTag(appeal.status).1)
                             }
-                            if let reason = appeal.reason, !reason.isEmpty {
-                                Text(reason).font(.system(size: 12)).foregroundColor(Tokens.textSecondary)
+                            Text(appeal.questionNo != nil ? "第 \(appeal.questionNo!) 题" : "整场考试")
+                                .font(.system(size: 13))
+                                .foregroundColor(Tokens.primary)
+                                .padding(.top, 6)
+                            if let stem = appeal.questionStem, !stem.isEmpty {
+                                RichText(content: stem, fontSize: 13)
+                                    .padding(.top, 4)
                             }
+                            Text(appeal.reason ?? "")
+                                .font(.system(size: 14))
+                                .foregroundColor(Tokens.textPrimary)
+                                .lineSpacing(4)
+                                .padding(.top, 6)
                             if let reply = appeal.reply, !reply.isEmpty {
-                                Text("回复：\(reply)").font(.system(size: 12)).foregroundColor(Tokens.success)
+                                Text("回复：\(reply)")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Tokens.primary)
+                                    .lineSpacing(4)
+                                    .padding(10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Tokens.primarySoft)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .padding(.top, 8)
                             }
+                            Text(formatTime(appeal.createdAt))
+                                .font(.system(size: 11))
+                                .foregroundColor(Tokens.textTertiary)
+                                .padding(.top, 8)
                         }
                     }
                 }
-                .padding(16)
+                .padding(12)
             }
         }
-        .id(reload)
         .pageBackground()
         .navigationTitle("成绩申诉")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button("发起申诉") { showDialog = true }.font(.system(size: 13))
+                NavigationLink("去成绩页申诉", value: Route.scores)
+                    .font(.system(size: 13))
             }
         }
-        .alert("发起申诉", isPresented: $showDialog) {
-            TextField("考试 ID", text: $examId)
-            TextField("申诉理由", text: $reason)
-            Button("提交") {
-                guard !examId.isEmpty, !reason.isEmpty else { toast = "请填写完整"; return }
-                Task {
-                    do {
-                        _ = try await env.repository.createAppeal(examId: examId, reason: reason)
-                        toast = "已提交"
-                        examId = ""; reason = ""
-                        reload += 1
-                    } catch {
-                        toast = (error as? ApiError)?.errorDescription ?? "提交失败"
-                    }
-                }
-            }
-            Button("取消", role: .cancel) {}
+    }
+
+    private func statusText(_ status: String?) -> String {
+        switch status {
+        case "APPROVED": return "已通过"
+        case "REJECTED": return "已驳回"
+        default: return "待审核"
         }
-        .toast($toast)
+    }
+
+    private func statusTag(_ status: String?) -> (Color, Color) {
+        switch status {
+        case "APPROVED": return (Tokens.success, Tokens.successSoft)
+        case "REJECTED": return (Tokens.danger, Tokens.dangerSoft)
+        default: return (Tokens.warning, Tokens.warningSoft)
+        }
+    }
+
+    private func formatTime(_ value: String?) -> String {
+        guard let value = value, !value.isEmpty else { return "" }
+        return value.replacingOccurrences(of: "T", with: " ").prefix(16).description
     }
 }
 
@@ -1156,43 +1297,70 @@ struct FaceView: View {
 
 struct DeviceView: View {
     @EnvironmentObject var env: AppEnvironment
-    @State private var reload = 0
+    @State private var devices: [MemberDevice] = []
+    @State private var loading = true
     @State private var toast: String?
+    @State private var pendingUnbind: MemberDevice?
+    @State private var showUnbind = false
+
     private let deviceId = TokenStore.deviceId()
+
+    private var currentDevice: (name: String, type: String) {
+        if let current = devices.first(where: { $0.current == true || $0.deviceId == deviceId }) {
+            return (current.deviceName ?? "当前设备", current.deviceType ?? "MOBILE")
+        }
+        return ("当前 iOS 设备", "MOBILE")
+    }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 12) {
-                RemoteContent(loader: { try await env.repository.deviceAuth() }) { status in
-                    SectionCard {
-                        KeyValueRow(label: "授权状态", value: status.authorized == true ? "已授权" : "未授权")
-                        if let name = status.deviceName, !name.isEmpty { KeyValueRow(label: "设备", value: name) }
-                        if let message = status.message, !message.isEmpty {
-                            Text(message).font(.system(size: 12)).foregroundColor(Tokens.textSecondary)
-                        }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "shield")
+                        .font(.system(size: 18))
+                        .foregroundColor(Tokens.primary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("登录自动绑定设备")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(Tokens.primary)
+                        Text("当前设备会在登录时自动登记，无需手动输入设备编号。如发现陌生设备，可将其解绑。")
+                            .font(.system(size: 12))
+                            .foregroundColor(Color(hex: 0x5B7A96))
+                            .lineSpacing(4)
                     }
                 }
-                .id(reload)
-                SectionCard {
-                    Text("本机设备 ID").font(.system(size: 12)).foregroundColor(Tokens.textSecondary)
-                    Text(deviceId).font(.system(size: 12)).foregroundColor(Tokens.textPrimary)
-                    HStack(spacing: 12) {
-                        SecondaryButton(title: "绑定本机") {
-                            Task {
-                                do {
-                                    _ = try await env.repository.bindDevice(DeviceBindRequest(deviceId: deviceId, deviceName: "iOS 设备", deviceType: "IOS"))
-                                    toast = "已绑定"; reload += 1
-                                } catch { toast = (error as? ApiError)?.errorDescription ?? "绑定失败" }
-                            }
-                        }
-                        SecondaryButton(title: "解绑") {
-                            Task {
-                                do { _ = try await env.repository.unbindDevice(deviceId); toast = "已解绑"; reload += 1 }
-                                catch { toast = (error as? ApiError)?.errorDescription ?? "解绑失败" }
-                            }
-                        }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Tokens.primarySoft)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("当前设备")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.85))
+                    Text(currentDevice.name)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("\(typeText(currentDevice.type)) · 已自动绑定")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.85))
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(colors: [Tokens.primary, Color(hex: 0x3B82C4)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                SectionHeader(title: "已绑定设备")
+                if loading {
+                    LoadingView()
+                } else if devices.isEmpty {
+                    EmptyStateView(text: "暂无绑定设备，重新登录后会自动绑定")
+                } else {
+                    ForEach(devices, id: \.key) { device in
+                        deviceCard(device)
                     }
-                    .padding(.top, 8)
                 }
             }
             .padding(16)
@@ -1200,6 +1368,123 @@ struct DeviceView: View {
         .pageBackground()
         .navigationTitle("设备管理")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("刷新") { Task { await load() } }
+                    .font(.system(size: 13))
+            }
+        }
         .toast($toast)
+        .alert("解绑设备", isPresented: $showUnbind) {
+            Button("确认解绑", role: .destructive) {
+                if let device = pendingUnbind { unbind(device) }
+                pendingUnbind = nil
+            }
+            Button("取消", role: .cancel) { pendingUnbind = nil }
+        } message: {
+            Text("确认解绑「\(pendingUnbind?.deviceName ?? "该设备")」？该设备上的登录状态将立即失效，下次登录会重新绑定。")
+        }
+        .task { await load() }
+    }
+
+    private func deviceCard(_ device: MemberDevice) -> some View {
+        SectionCard(padding: 14) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Tokens.primarySoft)
+                    Text(deviceIcon(device.deviceType))
+                        .font(.system(size: 12))
+                        .foregroundColor(Tokens.primary)
+                }
+                .frame(width: 44, height: 44)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(device.deviceName ?? "我的设备")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(Tokens.textPrimary)
+                        if device.current == true {
+                            TagPill(text: "当前设备", fg: Tokens.success, bg: Tokens.successSoft)
+                        }
+                        if device.trusted == false {
+                            TagPill(text: "未信任", fg: Tokens.warning, bg: Tokens.warningSoft)
+                        }
+                    }
+                    Text("\(typeText(device.deviceType)) · 最近登录 \(formatTime(device.lastLoginAt))" + ((device.loginCount ?? 0) > 0 ? " · 登录 \(device.loginCount!) 次" : ""))
+                        .font(.system(size: 11))
+                        .foregroundColor(Tokens.textSecondary)
+                }
+                Spacer(minLength: 0)
+                VStack(spacing: 6) {
+                    if device.trusted == false {
+                        SmallAction(text: "信任") { trust(device) }
+                    }
+                    SmallAction(text: "解绑", color: Tokens.danger) {
+                        pendingUnbind = device
+                        showUnbind = true
+                    }
+                }
+            }
+        }
+    }
+
+    private func load() async {
+        loading = true
+        do {
+            devices = try await env.repository.devices()
+        } catch {
+            toast = (error as? ApiError)?.errorDescription ?? "设备列表加载失败"
+        }
+        loading = false
+    }
+
+    private func trust(_ device: MemberDevice) {
+        guard let id = device.deviceId, !id.isEmpty else { return }
+        Task { @MainActor in
+            do {
+                devices = try await env.repository.trustDevice(id)
+                toast = "已信任该设备"
+            } catch {
+                toast = (error as? ApiError)?.errorDescription ?? "操作失败"
+            }
+        }
+    }
+
+    private func unbind(_ device: MemberDevice) {
+        guard let id = device.deviceId, !id.isEmpty else { return }
+        Task { @MainActor in
+            do {
+                let result = try await env.repository.unbindDevice(id)
+                if let dict = result as? [String: Any], dict["current"] as? Bool == true {
+                    env.session.clear()
+                    return
+                }
+                toast = "已解绑，该设备登录状态已清除"
+                await load()
+            } catch {
+                toast = (error as? ApiError)?.errorDescription ?? "解绑失败"
+            }
+        }
+    }
+
+    private func typeText(_ type: String?) -> String {
+        switch (type ?? "").uppercased() {
+        case "MOBILE": return "手机"
+        case "TABLET": return "平板"
+        case "PC": return "电脑"
+        default: return "网页设备"
+        }
+    }
+
+    private func deviceIcon(_ type: String?) -> String {
+        switch (type ?? "").uppercased() {
+        case "MOBILE": return "手机"
+        case "TABLET": return "平板"
+        default: return "电脑"
+        }
+    }
+
+    private func formatTime(_ value: String?) -> String {
+        guard let value = value, !value.isEmpty else { return "—" }
+        return value.replacingOccurrences(of: "T", with: " ").prefix(16).description
     }
 }

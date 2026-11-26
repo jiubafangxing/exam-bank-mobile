@@ -42,6 +42,9 @@ class ApiClient(
             val builder = chain.request().newBuilder()
                 .header("Accept", "application/json")
                 .header("X-Client-Type", AppConfig.clientType)
+                .header("X-Device-Id", sessionStore.deviceId())
+                .header("X-Device-Name", deviceName())
+                .header("X-Device-Type", deviceType())
             sessionStore.token?.let { builder.header("Authorization", "Bearer $it") }
             chain.proceed(builder.build())
         }
@@ -76,6 +79,9 @@ class ApiClient(
             .url(url)
             .header("Accept", "application/json")
             .header("X-Client-Type", AppConfig.clientType)
+            .header("X-Device-Id", sessionStore.deviceId())
+            .header("X-Device-Name", deviceName())
+            .header("X-Device-Type", deviceType())
             .post(form)
         sessionStore.token?.let { builder.header("Authorization", "Bearer $it") }
         val response = try {
@@ -134,6 +140,17 @@ class ApiClient(
             unwrap(raw)
         }
     }
+
+    private fun deviceName(): String =
+        listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .ifBlank { "Android 设备" }
+
+    private fun deviceType(): String =
+        if (android.os.Build.MODEL.contains("Tablet", ignoreCase = true)
+            || android.os.Build.MODEL.contains("Pad", ignoreCase = true)
+        ) "TABLET" else "MOBILE"
 
     private fun unwrap(raw: String): JsonElement {
         if (raw.isBlank()) return JsonNull

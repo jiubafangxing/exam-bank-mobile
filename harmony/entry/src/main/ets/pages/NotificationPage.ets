@@ -114,6 +114,15 @@ struct NotificationPage {
 
   build() {
     Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.back(); })
+        Text('消息通知').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
+
       Row({ space: 8 }) {
         this.chip('全部', '', this.filter === '')
         this.chip('考试', 'EXAM_PUBLISH', this.filter === 'EXAM_PUBLISH')

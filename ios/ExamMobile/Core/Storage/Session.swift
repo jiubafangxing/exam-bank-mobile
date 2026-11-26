@@ -5,6 +5,9 @@ import Combine
 final class Session: ObservableObject {
     @Published private(set) var user: User?
     @Published private(set) var loggedIn: Bool
+    @Published var needsTenantSelection: Bool = false
+    @Published var pendingTenants: [TenantMembership] = []
+    @Published var pendingDeviceAlert: DeviceAlert?
 
     init() {
         self.user = TokenStore.readUser()
@@ -23,9 +26,22 @@ final class Session: ObservableObject {
         self.user = user
     }
 
+    func requireTenantSelection(_ tenants: [TenantMembership]) {
+        self.pendingTenants = tenants
+        self.needsTenantSelection = true
+    }
+
+    func finishTenantSelection() {
+        self.needsTenantSelection = false
+        self.pendingTenants = []
+    }
+
     func clear() {
         TokenStore.clear()
         self.user = nil
         self.loggedIn = false
+        self.needsTenantSelection = false
+        self.pendingTenants = []
+        self.pendingDeviceAlert = nil
     }
 }

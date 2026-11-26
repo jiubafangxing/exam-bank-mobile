@@ -1,4 +1,4 @@
-// 与 Android / iOS 对齐的数据模型（字段名保持一致）
+// 与 Android / iOS / H5 对齐的数据模型（字段名保持一致，新增字段全部可缺省）
 export interface User {
   id?: string;
   username?: string;
@@ -15,6 +15,14 @@ export interface TenantMembership {
   isDefault?: boolean;
 }
 
+export interface DeviceAlert {
+  newDevice?: boolean;
+  requireConfirm?: boolean;
+  deviceId?: string;
+  deviceName?: string;
+  message?: string;
+}
+
 export interface LoginResponse {
   token?: string;
   user?: User;
@@ -22,6 +30,7 @@ export interface LoginResponse {
   tenantCode?: string;
   requiresTenantSelection?: boolean;
   tenants?: TenantMembership[];
+  deviceAlert?: DeviceAlert;
 }
 
 export interface TenantContextView {
@@ -44,6 +53,10 @@ export interface AuthOperationResult {
   bound?: boolean;
   unbound?: boolean;
   authorized?: boolean;
+  current?: boolean;
+  message?: string;
+  status?: string;
+  awardedPoints?: number;
 }
 
 export interface ExamSummary {
@@ -57,6 +70,7 @@ export interface ExamSummary {
   totalScore?: number;
   attemptStatus?: string;
   accessMode?: string;
+  campaignCode?: string;
   orderNo?: string;
   payStatus?: string;
   score?: number;
@@ -91,6 +105,68 @@ export interface ExamOption {
   content?: string;
 }
 
+export interface InteractionChoice {
+  key?: string;
+  content?: string;
+}
+
+export interface InteractionGap {
+  key?: string;
+  content?: string;
+}
+
+export interface InteractionHotspot {
+  key?: string;
+  content?: string;
+  shape?: string;
+  coords?: string;
+}
+
+export interface InteractionSet {
+  choices?: InteractionChoice[];
+}
+
+export interface InteractionData {
+  choices?: InteractionChoice[];
+  items?: InteractionChoice[];
+  sets?: InteractionSet[];
+  gaps?: InteractionGap[];
+  gapChoices?: InteractionChoice[];
+  inlineChoices?: InteractionChoice[];
+  hotspots?: InteractionHotspot[];
+  hottexts?: InteractionChoice[];
+  imageUrl?: string;
+  imageWidth?: number;
+  imageHeight?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  audioUrl?: string;
+  imageAlt?: string;
+}
+
+export interface CompositeCapabilities {
+  audio?: boolean;
+  sharedOptions?: boolean;
+  dependentAnswers?: boolean;
+  lineBased?: boolean;
+  crossCourse?: boolean;
+  shuffleChildren?: boolean;
+  audioUrl?: string;
+  imageUrl?: string;
+}
+
+export interface QuestionGroupView {
+  groupNo?: string;
+  kind?: string;
+  title?: string;
+  material?: string;
+  materialFormat?: string;
+  layout?: string;
+  capabilities?: CompositeCapabilities;
+  scoringMode?: string;
+}
+
 export interface Question {
   paperQuestionId?: string;
   questionId?: string;
@@ -101,13 +177,36 @@ export interface Question {
   sortNo?: number;
   options?: ExamOption[];
   blanks?: number;
+  interactionType?: string;
+  interaction?: InteractionData;
+  group?: QuestionGroupView;
 }
 
 export interface Answer {
   paperQuestionId?: string;
+  questionId?: string;
   answerJson?: string;
   answerText?: string;
   flagged?: boolean;
+}
+
+export interface AntiCheatRuntime {
+  enabled?: boolean;
+  faceRequired?: boolean;
+  livenessRequired?: boolean;
+  faceRandomCheckMinutes?: number;
+  faceOnSwitch?: boolean;
+  fullscreenRequired?: boolean;
+  blockCopyPaste?: boolean;
+  blockContextMenu?: boolean;
+  detectDevtools?: boolean;
+  screenshotDetection?: boolean;
+  watermark?: boolean;
+  singleDevice?: boolean;
+  heartbeatIntervalSeconds?: number;
+  networkLossGraceSeconds?: number;
+  lockSeconds?: number;
+  autoSubmitEnabled?: boolean;
 }
 
 export interface AttemptState {
@@ -127,11 +226,14 @@ export interface AttemptState {
   answers?: Answer[];
   serverEpochMillis?: string;
   deadlineEpochMillis?: string;
+  antiCheat?: AntiCheatRuntime;
+  locked?: boolean;
+  lockedUntil?: string;
 }
 
 export interface SaveAnswerRequest {
-  answerJson?: string;
-  answerText?: string;
+  answerJson?: string | null;
+  answerText?: string | null;
   flagged: boolean;
 }
 
@@ -145,17 +247,32 @@ export interface Heartbeat {
   remainingSeconds?: number;
   serverEpochMillis?: string;
   deadlineEpochMillis?: string;
+  riskScore?: number;
+  riskLevel?: string;
+  locked?: boolean;
+  lockedUntil?: string;
+  actions?: string[];
+  warning?: string;
 }
 
 export interface EventRequest {
   eventType: string;
   clientTime?: string;
   detail?: string;
+  severity?: string;
+  source?: string;
+  deviceId?: string;
 }
 
 export interface EventAck {
   receivedAt?: string;
   receivedEpochMillis?: string;
+  riskScore?: number;
+  riskLevel?: string;
+  locked?: boolean;
+  lockedUntil?: string;
+  actions?: string[];
+  warning?: string;
 }
 
 export interface SubmitResult {
@@ -166,7 +283,7 @@ export interface SubmitResult {
   subjectiveScore?: number;
   subjectiveTotal?: number;
   totalScore?: number;
-  isPassed?: boolean;
+  isPassed?: boolean | null;
   correctCount?: number;
   wrongCount?: number;
   pendingCount?: number;
@@ -190,11 +307,18 @@ export interface HomeItem {
   url?: string;
   tag?: string;
   linkUrl?: string;
+  label?: string;
+  icon?: string;
   publishAt?: string;
   createdAt?: string;
   attemptStatus?: string;
   startEpochMillis?: string;
   durationSeconds?: number;
+  componentType?: string;
+}
+
+export interface HomeConfig {
+  items?: HomeItem[];
 }
 
 export interface HomeComponent {
@@ -202,6 +326,7 @@ export interface HomeComponent {
   componentType?: string;
   title?: string;
   items?: HomeItem[];
+  config?: HomeConfig;
 }
 
 export interface Article {
@@ -211,6 +336,10 @@ export interface Article {
   content?: string;
   coverUrl?: string;
   category?: string;
+  categoryId?: string;
+  author?: string;
+  publishAt?: string;
+  viewCount?: number;
   createdAt?: string;
 }
 
@@ -224,6 +353,8 @@ export interface Teacher {
   id?: string;
   name?: string;
   title?: string;
+  subject?: string;
+  orgName?: string;
   intro?: string;
   avatarUrl?: string;
 }
@@ -241,11 +372,18 @@ export interface NotificationItem {
 export interface CalendarItem {
   id?: string;
   title?: string;
+  examName?: string;
   date?: string;
   startTime?: string;
   endTime?: string;
+  status?: string;
   type?: string;
   examId?: string;
+}
+
+export interface ScorePoint {
+  label?: string;
+  value?: number;
 }
 
 export interface AnalysisView {
@@ -262,16 +400,25 @@ export interface AnalysisView {
   trend?: ScorePoint[];
 }
 
-export interface ScorePoint {
-  label?: string;
-  value?: number;
+export interface AppealRequest {
+  reason: string;
+  expectedScore?: string;
+  attemptId?: string;
+  paperQuestionId?: string;
+  examId?: string;
+  questionId?: string;
 }
 
 export interface AppealItem {
   id?: string;
   examId?: string;
   examName?: string;
+  questionNo?: number;
+  questionStem?: string;
+  questionId?: string;
+  paperQuestionId?: string;
   reason?: string;
+  expectedScore?: number;
   status?: string;
   reply?: string;
   createdAt?: string;
@@ -296,12 +443,41 @@ export interface PracticeSet {
   lockReason?: string;
 }
 
+export interface PracticeTrendItem {
+  recordId?: string;
+  time?: string;
+  correctRate?: number;
+}
+
+export interface PracticeWrongDistribution {
+  courseId?: string;
+  courseName?: string;
+  wrongCount?: number;
+}
+
+export interface PracticeWeakPoint {
+  kpId?: string;
+  kpName?: string;
+  wrongCount?: number;
+}
+
+export interface PracticeSummary {
+  correctRate?: number;
+  totalRecords?: number;
+  totalAnswered?: number;
+  wrongQuestions?: number;
+}
+
 export interface PracticeStatistics {
   totalRecords?: number;
   finishedRecords?: number;
   averageAccuracy?: number;
   totalQuestions?: number;
   correctQuestions?: number;
+  summary?: PracticeSummary;
+  trend?: PracticeTrendItem[];
+  wrongDistribution?: PracticeWrongDistribution[];
+  weakPoints?: PracticeWeakPoint[];
 }
 
 export interface PracticeRecord {
@@ -320,6 +496,7 @@ export interface PracticeRecord {
   totalQuestions?: number;
   correctCount?: number;
   wrongCount?: number;
+  awardedPoints?: number;
 }
 
 export interface PracticeAnswerRequest {
@@ -329,27 +506,37 @@ export interface PracticeAnswerRequest {
   elapsedMs?: number;
 }
 
-export interface WrongQuestion {
-  id?: string;
-  questionId?: string;
-  questionType?: string;
-  typeCode?: string;
-  stem?: string;
-  options?: WrongOption[];
-  answerText?: string;
-  expectedText?: string;
-  analysis?: string;
-  sourceType?: string;
-  wrongCount?: number;
-  mastered?: boolean;
-  lastWrongAt?: string;
-}
-
 export interface WrongOption {
   key?: string;
   text?: string;
   content?: string;
   correct?: boolean;
+}
+
+export interface InteractionItem {
+  key: string;
+  content: string;
+}
+
+export interface WrongQuestion {
+  id?: string;
+  questionId?: string;
+  questionType?: string;
+  typeCode?: string;
+  interactionType?: string;
+  stem?: string;
+  options?: WrongOption[];
+  interaction?: InteractionData;
+  interactionItems?: InteractionItem[];
+  group?: QuestionGroupView;
+  answerText?: string;
+  expectedText?: string;
+  displayAnswer?: string;
+  analysis?: string;
+  sourceType?: string;
+  wrongCount?: number;
+  mastered?: boolean;
+  lastWrongAt?: string;
 }
 
 export interface ExamGroupItem {
@@ -407,6 +594,20 @@ export interface ClassItem {
   coverUrl?: string;
 }
 
+export interface PointsRedeem {
+  enabled?: boolean;
+  cost?: number;
+  days?: number;
+  levelName?: string;
+  description?: string;
+}
+
+export interface PointsRules {
+  practiceComplete?: number;
+  practicePerfect?: number;
+  practiceDailyLimit?: number;
+}
+
 export interface MemberProfile {
   userId?: string;
   realName?: string;
@@ -429,6 +630,29 @@ export interface MemberLevel {
   price?: number;
   minPoints?: number;
   benefits?: string[];
+  benefitsJson?: string;
+}
+
+export interface PointsProfile {
+  pointsBalance?: number;
+  totalEarned?: number;
+  totalSpent?: number;
+  redeem?: PointsRedeem;
+  rules?: PointsRules;
+}
+
+export interface PointsLog {
+  id?: string;
+  sourceName?: string;
+  remark?: string;
+  changeAmount?: number;
+  balanceAfter?: number;
+  createdAt?: string;
+}
+
+export interface PointsLogPage {
+  list?: PointsLog[];
+  total?: number;
 }
 
 export interface OrderItem {
@@ -484,6 +708,17 @@ export interface DeviceAuthView {
   message?: string;
 }
 
+export interface DeviceItem {
+  id?: string;
+  deviceId?: string;
+  deviceName?: string;
+  deviceType?: string;
+  trusted?: boolean;
+  current?: boolean;
+  lastLoginAt?: string;
+  loginCount?: number;
+}
+
 export interface Envelope {
   code?: number;
   message?: string;
@@ -496,6 +731,7 @@ export interface ExamRouteParams {
   recordId?: string;
   setId?: string;
   articleId?: string;
+  articleCategoryId?: string;
 }
 
 export interface TabRouteParams {
@@ -507,14 +743,18 @@ export interface BizRouteParams {
   bizId?: string;
 }
 
-// 答题详情 / 成绩列表
 export interface ReviewScore {
   totalScore?: number;
 }
 
 export interface ReviewQuestion {
   paperQuestionId?: string;
-  correct?: boolean;
+  questionId?: string;
+  typeCode?: string;
+  interactionType?: string;
+  interaction?: InteractionData;
+  group?: QuestionGroupView;
+  correct?: boolean | null;
   score?: number;
   stem?: string;
   options?: ExamOption[];
@@ -526,12 +766,15 @@ export interface ReviewQuestion {
 export interface AttemptReview {
   allowed?: boolean;
   policy?: string;
+  attemptId?: string;
+  examId?: string;
   score?: ReviewScore;
   questions?: ReviewQuestion[];
 }
 
 export interface ScoreRecord {
   id?: string;
+  examId?: string;
   examName?: string;
   totalScore?: number;
   objectiveScore?: number;
@@ -547,9 +790,8 @@ export interface ScorePage {
   size?: number;
 }
 
-
 export interface PracticeVerdict {
-  correct?: boolean;
+  correct?: boolean | null;
   expected?: string[];
   expectedKeys?: string[];
   expectedText?: string;

@@ -20,6 +20,14 @@ struct TenantMembership: Codable, Identifiable, Hashable {
     var id: String { tenantId ?? tenantCode ?? UUID().uuidString }
 }
 
+struct DeviceAlert: Codable {
+    var newDevice: Bool?
+    var requireConfirm: Bool?
+    var deviceId: String?
+    var deviceName: String?
+    var message: String?
+}
+
 struct LoginResponse: Codable {
     var token: String?
     var user: User?
@@ -27,6 +35,7 @@ struct LoginResponse: Codable {
     var tenantCode: String?
     var requiresTenantSelection: Bool?
     var tenants: [TenantMembership]?
+    var deviceAlert: DeviceAlert?
 }
 
 struct TenantContextView: Codable {
@@ -146,6 +155,17 @@ struct ExamOption: Codable, Hashable {
     var content: String?
 }
 
+struct QuestionGroup: Codable {
+    var groupNo: String?
+    var kind: String?
+    var title: String?
+    var material: String?
+    var materialFormat: String?
+    var layout: String?
+    var capabilities: JSONValue?
+    var scoringMode: String?
+}
+
 struct Question: Codable, Identifiable {
     var paperQuestionId: String?
     var questionId: String?
@@ -156,14 +176,38 @@ struct Question: Codable, Identifiable {
     var sortNo: Int?
     var options: [ExamOption]?
     var blanks: Int?
+    var interactionType: String?
+    var interaction: JSONValue?
+    var group: QuestionGroup?
     var id: String { paperQuestionId ?? questionId ?? UUID().uuidString }
 }
 
 struct Answer: Codable {
     var paperQuestionId: String?
+    var questionId: String?
     var answerJson: String?
     var answerText: String?
     var flagged: Bool?
+}
+
+struct AntiCheatRuntime: Codable {
+    init() {}
+    var enabled: Bool?
+    var faceRequired: Bool?
+    var livenessRequired: Bool?
+    var faceRandomCheckMinutes: Int?
+    var faceOnSwitch: Bool?
+    var fullscreenRequired: Bool?
+    var blockCopyPaste: Bool?
+    var blockContextMenu: Bool?
+    var detectDevtools: Bool?
+    var screenshotDetection: Bool?
+    var watermark: Bool?
+    var singleDevice: Bool?
+    var heartbeatIntervalSeconds: Int?
+    var networkLossGraceSeconds: Int?
+    var lockSeconds: Int?
+    var autoSubmitEnabled: Bool?
 }
 
 struct AttemptState: Codable {
@@ -183,6 +227,9 @@ struct AttemptState: Codable {
     var answers: [Answer]?
     var serverEpochMillis: String?
     var deadlineEpochMillis: String?
+    var antiCheat: AntiCheatRuntime?
+    var locked: Bool?
+    var lockedUntil: String?
 }
 
 struct SaveAnswerRequest: Codable {
@@ -201,17 +248,32 @@ struct Heartbeat: Codable {
     var remainingSeconds: Int?
     var serverEpochMillis: String?
     var deadlineEpochMillis: String?
+    var riskScore: Int?
+    var riskLevel: String?
+    var locked: Bool?
+    var lockedUntil: String?
+    var actions: [String]?
+    var warning: String?
 }
 
 struct EventRequest: Codable {
     var eventType: String
     var clientTime: String?
     var detail: String?
+    var severity: String?
+    var source: String?
+    var deviceId: String?
 }
 
 struct EventAck: Codable {
     var receivedAt: String?
     var receivedEpochMillis: String?
+    var riskScore: Int?
+    var riskLevel: String?
+    var locked: Bool?
+    var lockedUntil: String?
+    var actions: [String]?
+    var warning: String?
 }
 
 struct SubmitResult: Codable {
@@ -233,17 +295,24 @@ struct SubmitResult: Codable {
 
 // MARK: - 内容 / 首页
 
+struct HomeConfig: Codable {
+    var items: [HomeItem]?
+}
+
 struct HomeComponent: Codable, Identifiable {
     var id: String?
     var componentType: String?
     var title: String?
     var items: [HomeItem]?
+    var config: HomeConfig?
 }
 
 struct HomeItem: Codable, Identifiable {
     var id: String?
     var title: String?
     var name: String?
+    var label: String?
+    var icon: String?
     var summary: String?
     var intro: String?
     var description: String?
@@ -257,6 +326,9 @@ struct HomeItem: Codable, Identifiable {
     var linkUrl: String?
     var publishAt: String?
     var createdAt: String?
+    var attemptStatus: String?
+    var startEpochMillis: String?
+    var durationSeconds: Int?
 }
 
 struct Article: Codable, Identifiable {
@@ -266,6 +338,10 @@ struct Article: Codable, Identifiable {
     var content: String?
     var coverUrl: String?
     var category: String?
+    var categoryId: String?
+    var author: String?
+    var publishAt: String?
+    var viewCount: Int?
     var createdAt: String?
 }
 
@@ -279,6 +355,8 @@ struct Teacher: Codable, Identifiable {
     var id: String?
     var name: String?
     var title: String?
+    var subject: String?
+    var orgName: String?
     var intro: String?
     var avatarUrl: String?
 }
@@ -296,10 +374,12 @@ struct NotificationItem: Codable, Identifiable {
 struct CalendarItem: Codable, Identifiable {
     var id: String?
     var title: String?
+    var examName: String?
     var date: String?
     var startTime: String?
     var endTime: String?
     var type: String?
+    var status: String?
     var examId: String?
 }
 
@@ -327,6 +407,8 @@ struct AppealItem: Codable, Identifiable {
     var id: String?
     var examId: String?
     var examName: String?
+    var questionNo: Int?
+    var questionStem: String?
     var reason: String?
     var status: String?
     var reply: String?
@@ -338,6 +420,7 @@ struct AppealItem: Codable, Identifiable {
 struct PracticeSet: Codable, Identifiable {
     var id: String?
     var name: String?
+    var title: String?
     var description: String?
     var questionCount: Int?
     var totalScore: Double?
@@ -352,10 +435,47 @@ struct PracticeSet: Codable, Identifiable {
     var joined: Bool?
     var lockReason: String?
 
+    var displayTitle: String { title?.isEmpty == false ? title! : (name ?? "") }
     var isUnlocked: Bool { unlocked ?? true }
 }
 
+struct PracticeSummary: Codable {
+    var correctRate: Double?
+    var totalRecords: Int?
+    var totalAnswered: Int?
+    var wrongQuestions: Int?
+    var averageAccuracy: Double?
+    var totalQuestions: Int?
+    var correctQuestions: Int?
+    var finishedRecords: Int?
+}
+
+struct PracticeTrendPoint: Codable, Identifiable {
+    var recordId: String?
+    var time: String?
+    var correctRate: Double?
+    var id: String { recordId ?? time ?? UUID().uuidString }
+}
+
+struct WrongDistributionItem: Codable, Identifiable {
+    var courseId: String?
+    var courseName: String?
+    var wrongCount: Int?
+    var id: String { courseId ?? UUID().uuidString }
+}
+
+struct WeakPointItem: Codable, Identifiable {
+    var kpId: String?
+    var kpName: String?
+    var wrongCount: Int?
+    var id: String { kpId ?? UUID().uuidString }
+}
+
 struct PracticeStatistics: Codable {
+    var summary: PracticeSummary?
+    var trend: [PracticeTrendPoint]?
+    var wrongDistribution: [WrongDistributionItem]?
+    var weakPoints: [WeakPointItem]?
     var totalRecords: Int?
     var finishedRecords: Int?
     var averageAccuracy: Double?
@@ -407,10 +527,14 @@ struct WrongQuestion: Codable, Identifiable {
     var questionId: String?
     var questionType: String?
     var typeCode: String?
+    var interactionType: String?
+    var interaction: JSONValue?
+    var group: QuestionGroup?
     var stem: String?
     var options: [WrongOption]?
     var answerText: String?
     var expectedText: String?
+    var displayAnswer: String?
     var analysis: String?
     var sourceType: String?
     var wrongCount: Int?
@@ -495,6 +619,7 @@ struct MemberProfile: Codable {
     var growth: Int?
     var nextLevelPoints: Int?
     var benefits: [String]?
+    var benefitsJson: JSONValue?
 }
 
 struct MemberLevel: Codable, Identifiable {
@@ -506,7 +631,62 @@ struct MemberLevel: Codable, Identifiable {
     var price: Double?
     var minPoints: Int?
     var benefits: [String]?
+    var benefitsJson: JSONValue?
     var key: String { id ?? code ?? name ?? UUID().uuidString }
+
+    var benefitsText: String {
+        if let list = benefits, !list.isEmpty { return list.joined(separator: " / ") }
+        if let json = benefitsJson {
+            if case .array(let values) = json {
+                return values.compactMap { $0.stringValue }.joined(separator: " / ")
+            }
+            if let text = json.stringValue {
+                if let inner = JSONValue.parse(text), case .array(let values) = inner {
+                    let joined = values.compactMap { $0.stringValue }.joined(separator: " / ")
+                    if !joined.isEmpty { return joined }
+                }
+                return text
+            }
+        }
+        return ""
+    }
+}
+
+struct PointsRedeemInfo: Codable {
+    var enabled: Bool?
+    var cost: Int?
+    var days: Int?
+    var levelName: String?
+    var description: String?
+}
+
+struct PointsRules: Codable {
+    var practiceComplete: Int?
+    var practicePerfect: Int?
+    var practiceDailyLimit: Int?
+}
+
+struct PointsProfile: Codable {
+    init() {}
+    var pointsBalance: Int?
+    var totalEarned: Int?
+    var totalSpent: Int?
+    var redeem: PointsRedeemInfo?
+    var rules: PointsRules?
+}
+
+struct PointsLog: Codable, Identifiable {
+    var id: String?
+    var sourceName: String?
+    var remark: String?
+    var createdAt: String?
+    var changeAmount: Double?
+    var balanceAfter: Double?
+}
+
+struct PointsLogPage: Codable {
+    var list: [PointsLog]?
+    var total: Int?
 }
 
 struct OrderItem: Codable, Identifiable {
@@ -595,6 +775,11 @@ struct ReviewScore: Codable {
 
 struct ReviewQuestion: Codable, Identifiable {
     var paperQuestionId: String?
+    var questionId: String?
+    var typeCode: String?
+    var interactionType: String?
+    var interaction: JSONValue?
+    var group: QuestionGroup?
     var correct: Bool?
     var score: Double?
     var stem: String?
@@ -602,10 +787,12 @@ struct ReviewQuestion: Codable, Identifiable {
     var myAnswerJson: String?
     var expected: [String]?
     var analysis: String?
-    var id: String { paperQuestionId ?? UUID().uuidString }
+    var id: String { paperQuestionId ?? questionId ?? UUID().uuidString }
 }
 
 struct AttemptReview: Codable {
+    var attemptId: String?
+    var examId: String?
     var allowed: Bool?
     var policy: String?
     var score: ReviewScore?
@@ -614,6 +801,7 @@ struct AttemptReview: Codable {
 
 struct ScoreRecord: Codable, Identifiable {
     var id: String?
+    var examId: String?
     var examName: String?
     var totalScore: Double?
     var objectiveScore: Double?
@@ -639,4 +827,17 @@ struct PracticeVerdict: Codable {
     var answeredCount: Int?
     var correctCount: Int?
     var wrongCount: Int?
+    var awardedPoints: Int?
+}
+
+struct MemberDevice: Codable, Identifiable {
+    var id: String?
+    var deviceId: String?
+    var deviceName: String?
+    var deviceType: String?
+    var current: Bool?
+    var trusted: Bool?
+    var lastLoginAt: String?
+    var loginCount: Int?
+    var key: String { deviceId ?? id ?? UUID().uuidString }
 }

@@ -27,16 +27,17 @@ import androidx.compose.ui.unit.sp
 import com.example.exammobile.core.util.UiState
 import com.example.exammobile.ui.theme.Tokens
 
-val PagePadding = 16.dp
-val CardRadius = RoundedCornerShape(18.dp)
-private val SoftShadow = Color(0x140F172A)
-private val ButtonShape = RoundedCornerShape(16.dp)
+val PagePadding = 12.dp
+val CardRadius = RoundedCornerShape(22.dp)
+private val SoftShadow = Color(0x1423271F)
+private val ButtonShape = RoundedCornerShape(22.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageScaffold(
     title: String? = null,
     onBack: (() -> Unit)? = null,
+    navText: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
@@ -45,12 +46,22 @@ fun PageScaffold(
         containerColor = Tokens.Background,
         topBar = {
             if (title != null) {
-                TopAppBar(
+                CenterAlignedTopAppBar(
                     title = { Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
                     navigationIcon = {
                         if (onBack != null) {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.Filled.ArrowBack, contentDescription = "返回", tint = Tokens.TextPrimary)
+                            if (navText != null) {
+                                Text(
+                                    navText,
+                                    color = Tokens.Primary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 14.dp, vertical = 8.dp)
+                                )
+                            } else {
+                                IconButton(onClick = onBack) {
+                                    Icon(Icons.Filled.ArrowBack, contentDescription = "返回", tint = Tokens.TextPrimary)
+                                }
                             }
                         }
                     },
@@ -79,12 +90,12 @@ fun SectionCard(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (elevated) Modifier.shadow(10.dp, CardRadius, spotColor = SoftShadow)
+                if (elevated) Modifier.shadow(8.dp, CardRadius, spotColor = SoftShadow)
                 else Modifier
             )
             .clip(CardRadius)
             .background(Tokens.Surface)
-            .border(1.dp, Tokens.Border.copy(alpha = 0.65f), CardRadius)
+            .border(1.dp, Tokens.Border, CardRadius)
             .padding(padding),
         content = content
     )
@@ -100,27 +111,28 @@ fun GradientHero(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(18.dp, RoundedCornerShape(24.dp), spotColor = Tokens.Primary.copy(alpha = 0.28f))
-            .clip(RoundedCornerShape(24.dp))
+            .shadow(6.dp, RoundedCornerShape(22.dp), spotColor = Tokens.Primary.copy(alpha = 0.16f))
+            .clip(RoundedCornerShape(22.dp))
             .background(gradient)
+            .border(1.dp, Tokens.Border, RoundedCornerShape(22.dp))
     ) {
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .offset(x = 44.dp, y = (-56).dp)
-                .size(180.dp)
+                .offset(x = 52.dp, y = (-64).dp)
+                .size(170.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.13f))
+                .background(Tokens.Primary.copy(alpha = 0.10f))
         )
         Box(
             Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = 30.dp, y = 34.dp)
-                .size(96.dp)
+                .offset(x = 34.dp, y = 44.dp)
+                .size(110.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(Tokens.Accent.copy(alpha = 0.10f))
         )
-        Column(Modifier.padding(20.dp), content = content)
+        Column(Modifier.padding(18.dp), content = content)
     }
 }
 
@@ -138,7 +150,7 @@ fun IconTile(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.32f))
-            .background(Brush.linearGradient(listOf(bg, bg.copy(alpha = 0.55f)))),
+            .background(bg),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
@@ -172,10 +184,10 @@ fun PrimaryButton(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (loading) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Tokens.OnPrimary, strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = Tokens.OnPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -191,7 +203,8 @@ fun SecondaryButton(
         modifier = modifier
             .height(44.dp)
             .clip(ButtonShape)
-            .background(if (enabled) Tokens.PrimarySoft else Tokens.SurfaceAlt)
+            .background(if (enabled) Tokens.Surface else Tokens.SurfaceAlt)
+            .then(if (enabled) Modifier.border(1.dp, Tokens.PrimaryLine, ButtonShape) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
@@ -206,7 +219,7 @@ fun SecondaryButton(
 }
 
 @Composable
-fun SmallAction(text: String, onClick: () -> Unit, color: Color = Tokens.Primary) {
+fun SmallAction(text: String, color: Color = Tokens.Primary, onClick: () -> Unit) {
     Box(
         Modifier
             .clip(RoundedCornerShape(999.dp))
@@ -360,7 +373,7 @@ fun SectionHeader(
                 .width(4.dp)
                 .height(18.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(Tokens.AccentGradient)
+                .background(Tokens.Primary)
         )
         Spacer(Modifier.width(8.dp))
         Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Tokens.TextPrimary)
@@ -370,7 +383,7 @@ fun SectionHeader(
                 Modifier.clickable(onClick = onAction).padding(vertical = 2.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(actionLabel, fontSize = 12.sp, color = Tokens.TextSecondary)
+                Text(actionLabel, fontSize = 12.sp, color = Tokens.PrimaryDark)
                 Icon(
                     Icons.Filled.KeyboardArrowRight,
                     contentDescription = null,
@@ -398,7 +411,7 @@ fun StatTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Brush.linearGradient(listOf(bg, bg.copy(alpha = 0.45f))))
+            .background(bg)
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

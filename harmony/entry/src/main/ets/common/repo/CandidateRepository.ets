@@ -6,7 +6,8 @@ import {
   NotificationItem, CalendarItem, AnalysisView, AppealItem, PracticeSet, PracticeStatistics,
   PracticeRecord, PracticeAnswerRequest, WrongQuestion, ExamGroup, RankingRow, ClassItem,
   MemberProfile, MemberLevel, OrderItem, FaceStatus, FaceLog, DeviceAuthView,
-  AttemptReview, ScorePage, PracticeVerdict, FaceUploadResponse
+  AttemptReview, ScorePage, PracticeVerdict, FaceUploadResponse,
+  DeviceItem, PointsProfile, PointsLogPage, AppealRequest
 } from '../model/Models';
 
 
@@ -16,7 +17,6 @@ interface SmsLoginBody { phone: string; code: string; tenantId?: string; tenantC
 interface RegisterBody { username: string; password: string; realName: string; phone: string; }
 interface ResetPasswordBody { phone: string; code: string; newPassword: string; }
 interface SwitchTenantBody { tenantId: string; }
-interface AppealBody { examId: string; reason: string; }
 interface JoinClassBody { password?: string; }
 interface CreateOrderBody { bizType: string; bizId: string; }
 interface PracticeStartBody { password?: string; qrToken?: string; }
@@ -34,6 +34,10 @@ export class CandidateRepository {
   // 认证
   async meta(): Promise<AuthMeta> {
     return await this.client.get('/auth/meta') as AuthMeta;
+  }
+
+  async logout(): Promise<Object> {
+    return await this.client.post('/auth/logout');
   }
 
   async login(username: string, password: string, tenantId?: string, tenantCode?: string): Promise<LoginResponse> {
@@ -157,7 +161,11 @@ export class CandidateRepository {
   }
 
   async createAppeal(examId: string, reason: string): Promise<Object> {
-    return await this.client.post('/appeals', JSON.stringify({ examId: examId, reason: reason } as AppealBody));
+    return await this.submitAppeal({ examId: examId, reason: reason });
+  }
+
+  async submitAppeal(body: AppealRequest): Promise<Object> {
+    return await this.client.post('/appeals', JSON.stringify(body));
   }
 
   // 练习
@@ -182,8 +190,12 @@ export class CandidateRepository {
     return await this.client.post('/practice-sets/records/' + recordId + '/answers', JSON.stringify(body)) as PracticeVerdict;
   }
 
-  async practiceFinish(recordId: string): Promise<Object> {
-    return await this.client.post('/practice-sets/records/' + recordId + '/finish');
+  async practiceFinish(recordId: string): Promise<AuthOperationResult> {
+    return await this.client.post('/practice-sets/records/' + recordId + '/finish') as AuthOperationResult;
+  }
+
+  async practiceAbandon(recordId: string): Promise<Object> {
+    return await this.client.post('/practice-sets/records/' + recordId + '/abandon');
   }
 
   // 错题
@@ -207,6 +219,18 @@ export class CandidateRepository {
     return await this.client.get('/exam-groups') as ExamGroup[];
   }
 
+  async examGroupDetail(id: string): Promise<ExamGroup> {
+    return await this.client.get('/exam-groups/' + id) as ExamGroup;
+  }
+
+  async ranking(examId: string): Promise<RankingRow[]> {
+    return await this.client.get('/exams/' + examId + '/ranking') as RankingRow[];
+  }
+
+  async examReview(examId: string): Promise<AttemptReview> {
+    return await this.client.get('/exams/' + examId + '/review') as AttemptReview;
+  }
+
   async pointsRanking(limit: number = 50): Promise<RankingRow[]> {
     const query = new Map<string, string>();
     query.set('limit', String(limit));
@@ -228,6 +252,10 @@ export class CandidateRepository {
     return await this.client.get('/classes', params) as ClassItem[];
   }
 
+  async classDetail(id: string): Promise<ClassItem> {
+    return await this.client.get('/classes/' + id) as ClassItem;
+  }
+
   async joinClass(id: string, password?: string): Promise<Object> {
     return await this.client.post('/classes/' + id + '/join', JSON.stringify({ password: password } as JoinClassBody));
   }
@@ -239,6 +267,21 @@ export class CandidateRepository {
 
   async memberLevels(): Promise<MemberLevel[]> {
     return await this.client.get('/member/levels') as MemberLevel[];
+  }
+
+  async pointsProfile(): Promise<PointsProfile> {
+    return await this.client.get('/member/points') as PointsProfile;
+  }
+
+  async pointsLogs(pageNo: number = 1, pageSize: number = 20): Promise<PointsLogPage> {
+    const query = new Map<string, string>();
+    query.set('pageNo', String(pageNo));
+    query.set('pageSize', String(pageSize));
+    return await this.client.get('/member/points/logs', query) as PointsLogPage;
+  }
+
+  async redeemVipByPoints(): Promise<AuthOperationResult> {
+    return await this.client.post('/member/points/redeem-vip') as AuthOperationResult;
   }
 
   async orders(): Promise<OrderItem[]> {
@@ -262,8 +305,8 @@ export class CandidateRepository {
     return await this.client.get('/home') as HomeComponent[];
   }
 
-  async articles(): Promise<Article[]> {
-    return await this.client.get('/articles') as Article[];
+  async articles(params?: Map<string, string>): Promise<Article[]> {
+    return await this.client.get('/articles', params) as Article[];
   }
 
   async article(id: string): Promise<Article> {
@@ -309,6 +352,14 @@ export class CandidateRepository {
 
   async deviceAuth(): Promise<DeviceAuthView> {
     return await this.client.get('/auth/device/auth') as DeviceAuthView;
+  }
+
+  async devices(): Promise<DeviceItem[]> {
+    return await this.client.get('/auth/devices') as DeviceItem[];
+  }
+
+  async trustDevice(deviceId: string): Promise<DeviceItem[]> {
+    return await this.client.post('/auth/devices/' + encodeURIComponent(deviceId) + '/trust') as DeviceItem[];
   }
 }
 

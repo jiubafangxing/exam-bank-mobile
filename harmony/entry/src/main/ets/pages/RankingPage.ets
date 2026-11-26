@@ -1,8 +1,9 @@
+import router from '@ohos.router';
 import { repo } from '../common/repo/CandidateRepository';
 import { RankingRow } from '../common/model/Models';
 import { Tokens } from '../common/theme/Tokens';
 import { Formatters } from '../common/util/Formatters';
-import { CardContainer, LoadingView, ErrorBanner } from '../components/Common';
+import { CardContainer, LoadingView, ErrorBanner, EmptyView } from '../components/Common';
 
 @Entry
 @Component
@@ -52,6 +53,14 @@ struct RankingPage {
 
   build() {
     Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.back(); })
+        Text('排行榜').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
       Row({ space: 8 }) {
         this.tabButton('积分排行', 0)
         this.tabButton('班级排行', 1)
@@ -61,6 +70,8 @@ struct RankingPage {
         LoadingView()
       } else if (this.error.length > 0) {
         Column() { ErrorBanner({ message: this.error }) }.margin(16)
+      } else if (this.rows.length === 0) {
+        EmptyView({ text: this.tab === 0 ? '暂无积分排行' : '暂无班级排行' })
       } else {
         Scroll() {
           Column({ space: 6 }) {

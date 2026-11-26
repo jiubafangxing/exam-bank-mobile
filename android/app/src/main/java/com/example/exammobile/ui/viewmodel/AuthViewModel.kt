@@ -3,6 +3,7 @@ package com.example.exammobile.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.exammobile.core.model.AuthMeta
+import com.example.exammobile.core.model.DeviceAlert
 import com.example.exammobile.core.model.TenantMembership
 import com.example.exammobile.core.model.User
 import com.example.exammobile.core.network.ApiException
@@ -31,6 +32,9 @@ class AuthViewModel(
 
     private val _tenants = MutableStateFlow<List<TenantMembership>>(emptyList())
     val tenants: StateFlow<List<TenantMembership>> = _tenants.asStateFlow()
+
+    private val _deviceAlert = MutableStateFlow<DeviceAlert?>(null)
+    val deviceAlert: StateFlow<DeviceAlert?> = _deviceAlert.asStateFlow()
 
     private val events = Channel<AuthEvent>(Channel.BUFFERED)
     val uiEvents = events.receiveAsFlow()
@@ -65,7 +69,12 @@ class AuthViewModel(
                     _tenants.value = resp.tenants ?: emptyList()
                     events.send(AuthEvent.NeedTenant)
                 } else {
-                    events.send(AuthEvent.LoggedIn)
+                    val alert = resp.deviceAlert
+                    if (!alert?.message.isNullOrBlank()) {
+                        _deviceAlert.value = alert
+                    } else {
+                        events.send(AuthEvent.LoggedIn)
+                    }
                 }
             } catch (e: Exception) {
                 emitToast(e.userMessage())
@@ -73,6 +82,22 @@ class AuthViewModel(
                 _submitting.value = false
             }
         }
+    }
+
+    fun confirmDeviceAlert() {
+        val alert = _deviceAlert.value
+        viewModelScope.launch {
+            alert?.deviceId?.takeIf { it.isNotBlank() }?.let { deviceId ->
+                runCatching { repository.trustDevice(deviceId) }
+            }
+            _deviceAlert.value = null
+            events.send(AuthEvent.LoggedIn)
+        }
+    }
+
+    fun dismissDeviceAlert() {
+        _deviceAlert.value = null
+        viewModelScope.launch { events.send(AuthEvent.LoggedIn) }
     }
 
     fun smsLogin(phone: String, code: String, tenantId: String? = null, tenantCode: String? = null) {
@@ -114,6 +139,7 @@ class AuthViewModel(
             try {
                 val resp = repository.register(username.trim(), password, realName.trim(), phone.trim())
                 sessionStore.saveSession(resp.token, resp.user)
+                events.send(AuthEvent.Toast("注册成功"))
                 events.send(AuthEvent.LoggedIn)
             } catch (e: Exception) {
                 emitToast(e.userMessage())
@@ -165,7 +191,10 @@ class AuthViewModel(
 
     fun logout() {
         sessionStore.clear()
-        viewModelScope.launch { events.send(AuthEvent.LoggedOut) }
+        viewModelScope.launch {
+            runCatching { repository.logout() }
+            events.send(AuthEvent.LoggedOut)
+        }
     }
 
     private fun emitToast(message: String) {

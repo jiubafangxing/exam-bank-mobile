@@ -32,10 +32,8 @@ enum Formatters {
     }
 
     static func durationText(_ seconds: Int?) -> String {
-        let s = seconds ?? 0
-        if s <= 0 { return "不限时" }
-        let m = s / 60
-        return m >= 60 ? "\(m / 60)小时\(m % 60)分" : "\(m)分钟"
+        guard let seconds = seconds, seconds > 0 else { return "时长待定" }
+        return "\(max(1, Int((Double(seconds) / 60).rounded()))) 分钟"
     }
 
     static func scoreText(_ value: Double?) -> String {
@@ -44,14 +42,7 @@ enum Formatters {
     }
 
     static func questionTypeLabel(_ type: String?) -> String {
-        switch (type ?? "").uppercased() {
-        case "SINGLE": return "单选题"
-        case "MULTIPLE": return "多选题"
-        case "JUDGE": return "判断题"
-        case "FILL": return "填空题"
-        case "ESSAY": return "问答题"
-        default: return type ?? ""
-        }
+        QuestionKit.typeText(type)
     }
 
     static func attemptStatusLabel(_ status: String?) -> String {
@@ -63,6 +54,10 @@ enum Formatters {
         case "GRADED": return "已出分"
         case "EXPIRED": return "已过期"
         case "ABSENT": return "缺考"
+        case "REGISTERED": return "待审核/缴费"
+        case "ELIGIBLE": return "具备资格"
+        case "REJECTED": return "未通过"
+        case "CANCELLED": return "已取消"
         default: return status ?? ""
         }
     }

@@ -10,6 +10,7 @@ export default class EntryAbility extends UIAbility {
 
   private async init(windowStage: window.WindowStage): Promise<void> {
     await SessionStore.init(this.context);
+    SessionStore.deviceIdValue = await SessionStore.deviceId(this.context);
     const page = SessionStore.isLoggedIn() ? 'pages/Index' : 'pages/LoginPage';
     windowStage.loadContent(page, (err: BusinessError) => {
       if (err && err.code) {

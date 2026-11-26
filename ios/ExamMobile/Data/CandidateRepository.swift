@@ -42,6 +42,8 @@ struct CandidateRepository {
         try await client.post("/auth/switch-tenant", body: Body.encode(SwitchTenantRequest(tenantId: tenantId)))
     }
 
+    func logout() async throws -> Any { try await client.postEmpty("/auth/logout") }
+
     // MARK: - 考试
 
     func exams(_ params: [String: String] = [:]) async throws -> [ExamSummary] { try await client.get("/exams", query: params) }
@@ -94,6 +96,11 @@ struct CandidateRepository {
         try await client.postEmpty("/appeals", body: Body.encode(["examId": examId, "reason": reason]))
     }
 
+    func createAppeal(_ body: [String: Any]) async throws -> Any {
+        let data = try? JSONSerialization.data(withJSONObject: body)
+        return try await client.postEmpty("/appeals", body: data)
+    }
+
     // MARK: - 练习
 
     func practiceSets() async throws -> [PracticeSet] { try await client.get("/practice-sets") }
@@ -144,6 +151,11 @@ struct CandidateRepository {
 
     func memberProfile() async throws -> MemberProfile { try await client.get("/member/profile") }
     func memberLevels() async throws -> [MemberLevel] { try await client.get("/member/levels") }
+    func pointsProfile() async throws -> PointsProfile { try await client.get("/member/points") }
+    func pointsLogs(pageNo: Int = 1, pageSize: Int = 20) async throws -> PointsLogPage {
+        try await client.get("/member/points/logs", query: ["pageNo": "\(pageNo)", "pageSize": "\(pageSize)"])
+    }
+    func redeemVipByPoints() async throws -> Any { try await client.postEmpty("/member/points/redeem-vip") }
     func orders() async throws -> [OrderItem] { try await client.get("/orders") }
     func createOrder(bizType: String, bizId: String) async throws -> OrderItem {
         try await client.post("/orders", body: Body.encode(CreateOrderRequest(bizType: bizType, bizId: bizId)))
@@ -167,6 +179,10 @@ struct CandidateRepository {
     func faceLogs() async throws -> [FaceLog] { try await client.get("/face/logs") }
     func faceUpload(data: Data, filename: String = "face.jpg", mime: String = "image/jpeg") async throws -> FaceUploadResponse {
         try await client.upload("/face/upload", filename: filename, data: data, mime: mime)
+    }
+    func devices() async throws -> [MemberDevice] { try await client.get("/auth/devices") }
+    func trustDevice(_ deviceId: String) async throws -> [MemberDevice] {
+        try await client.post("/auth/devices/\(deviceId)/trust", body: nil)
     }
     func bindDevice(_ body: DeviceBindRequest) async throws -> Any { try await client.postEmpty("/auth/device/bind", body: Body.encode(body)) }
     func unbindDevice(_ deviceId: String) async throws -> Any {

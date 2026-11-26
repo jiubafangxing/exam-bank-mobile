@@ -1,10 +1,10 @@
 package com.example.exammobile.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,23 +19,28 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.exammobile.ui.components.GradientHero
 import com.example.exammobile.ui.components.IconTile
-import com.example.exammobile.ui.components.PageScaffold
 import com.example.exammobile.ui.components.PagePadding
+import com.example.exammobile.ui.components.PageScaffold
 import com.example.exammobile.ui.components.PrimaryButton
 import com.example.exammobile.ui.components.SecondaryButton
 import com.example.exammobile.ui.components.SectionCard
 import com.example.exammobile.ui.navigation.AppNav
 import com.example.exammobile.ui.theme.Tokens
+import com.example.exammobile.ui.util.toast
 import com.example.exammobile.ui.viewmodel.AuthViewModel
+import kotlinx.coroutines.delay
+
+private val PHONE_REGEX = Regex("^1\\d{10}$")
 
 @Composable
 private fun AuthField(
@@ -56,7 +61,7 @@ private fun AuthField(
         },
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboardType),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Tokens.Primary,
@@ -69,13 +74,21 @@ private fun AuthField(
 }
 
 @Composable
-private fun AuthHero(title: String, subtitle: String, icon: ImageVector) {
-    GradientHero {
-        IconTile(icon, Color.White, Color.White.copy(alpha = 0.20f), size = 46.dp, iconSize = 24.dp)
-        Spacer(Modifier.height(14.dp))
-        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Spacer(Modifier.height(5.dp))
-        Text(subtitle, fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
+private fun SendCodeButton(phone: String, countdown: Int, onClick: () -> Unit) {
+    SecondaryButton(
+        if (countdown > 0) "${countdown}s" else "发送验证码",
+        onClick = onClick,
+        enabled = countdown <= 0 && PHONE_REGEX.matches(phone.trim())
+    )
+}
+
+@Composable
+private fun CountdownEffect(countdown: Int, onChange: (Int) -> Unit) {
+    LaunchedEffect(countdown) {
+        if (countdown > 0) {
+            delay(1000)
+            onChange(countdown - 1)
+        }
     }
 }
 
@@ -85,6 +98,7 @@ fun LoginScreen(authVm: AuthViewModel, nav: AppNav) {
     var password by remember { mutableStateOf("") }
     val submitting by authVm.submitting.collectAsState()
     val meta by authVm.meta.collectAsState()
+    val deviceAlert by authVm.deviceAlert.collectAsState()
 
     PageScaffold { padding ->
         Column(
@@ -94,59 +108,75 @@ fun LoginScreen(authVm: AuthViewModel, nav: AppNav) {
                 .background(Tokens.Background)
                 .verticalScroll(rememberScrollState())
         ) {
-            Box(
+            Column(
                 Modifier
                     .fillMaxWidth()
-                    .height(244.dp)
-                    .clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))
-                    .background(Tokens.HeroGradient)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Tokens.PrimarySoft, Tokens.Cream, Tokens.Background)
+                        )
+                    )
+                    .padding(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 28.dp)
             ) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 48.dp, y = (-52).dp).size(190.dp)
-                        .clip(CircleShape).background(Color.White.copy(alpha = 0.13f))
-                )
-                Box(
-                    Modifier.align(Alignment.BottomStart).offset(x = (-40).dp, y = 42.dp).size(130.dp)
-                        .clip(CircleShape).background(Color.White.copy(alpha = 0.08f))
-                )
-                Column(Modifier.padding(horizontal = 24.dp).padding(top = 54.dp)) {
-                    IconTile(Icons.Filled.Lock, Color.White, Color.White.copy(alpha = 0.20f), size = 50.dp, iconSize = 26.dp)
-                    Spacer(Modifier.height(16.dp))
-                    Text("在线考试", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    Spacer(Modifier.height(5.dp))
-                    Text("登录后参加考试、练习与学习", fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
+                    Modifier.size(52.dp).clip(RoundedCornerShape(16.dp))
+                        .background(Tokens.Surface)
+                        .border(1.dp, Tokens.PrimaryLine, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("考", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Tokens.PrimaryDark)
                 }
+                Spacer(Modifier.height(16.dp))
+                Text("在线考试", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Tokens.TextPrimary)
+                Spacer(Modifier.height(6.dp))
+                Text("考生端 · 随时查看考试与练习", fontSize = 14.sp, color = Tokens.TextSecondary)
             }
 
-            SectionCard(Modifier.padding(horizontal = 20.dp).offset(y = (-30).dp)) {
+            SectionCard(Modifier.padding(horizontal = 20.dp)) {
                 Text("账号登录", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Tokens.TextPrimary)
                 Spacer(Modifier.height(14.dp))
-                AuthField("账号", username, { username = it }, icon = Icons.Filled.AccountCircle)
+                AuthField("用户名", username, { username = it }, icon = Icons.Filled.AccountCircle)
                 Spacer(Modifier.height(12.dp))
                 AuthField("密码", password, { password = it }, password = true, icon = Icons.Filled.Lock)
                 Spacer(Modifier.height(20.dp))
                 PrimaryButton("登录", onClick = { authVm.login(username, password) }, loading = submitting)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     if (meta?.smsEnabled == true) {
-                        Text("短信登录", color = Tokens.Primary, fontSize = 13.sp, modifier = Modifier.clickable { nav.smsLogin() })
-                    } else {
-                        Spacer(Modifier.width(1.dp))
+                        SecondaryButton("短信登录", onClick = { nav.smsLogin() })
+                        SecondaryButton("忘记密码", onClick = { nav.resetPassword() })
                     }
-                    Text("注册账号", color = Tokens.Primary, fontSize = 13.sp, modifier = Modifier.clickable { nav.register() })
-                    Text("忘记密码", color = Tokens.Primary, fontSize = 13.sp, modifier = Modifier.clickable { nav.resetPassword() })
+                    SecondaryButton("注册账号", onClick = { nav.register() })
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(30.dp))
         }
+    }
+
+    val alert = deviceAlert
+    if (alert != null) {
+        AlertDialog(
+            onDismissRequest = { authVm.dismissDeviceAlert() },
+            title = { Text(if (alert.newDevice == true) "新设备登录提醒" else "设备信任提醒") },
+            text = { Text(alert.message ?: "检测到新设备登录，请确认是否为本人操作。") },
+            confirmButton = {
+                TextButton(onClick = { authVm.confirmDeviceAlert() }) { Text("这是我本人") }
+            },
+            dismissButton = {
+                TextButton(onClick = { authVm.dismissDeviceAlert() }) { Text("稍后处理") }
+            }
+        )
     }
 }
 
 @Composable
 fun SmsLoginScreen(authVm: AuthViewModel, nav: AppNav) {
+    val context = LocalContext.current
     var phone by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
+    var countdown by remember { mutableIntStateOf(0) }
     val submitting by authVm.submitting.collectAsState()
+    CountdownEffect(countdown) { countdown = it }
 
     PageScaffold(title = "短信登录", onBack = { nav.back() }) { padding ->
         Column(
@@ -154,8 +184,6 @@ fun SmsLoginScreen(authVm: AuthViewModel, nav: AppNav) {
                 .verticalScroll(rememberScrollState())
                 .padding(PagePadding)
         ) {
-            AuthHero("短信登录", "输入手机号与验证码，快速进入学习", Icons.Filled.Phone)
-            Spacer(Modifier.height(12.dp))
             SectionCard {
                 AuthField("手机号", phone, { phone = it }, keyboardType = KeyboardType.Phone, icon = Icons.Filled.Phone)
                 Spacer(Modifier.height(12.dp))
@@ -164,10 +192,22 @@ fun SmsLoginScreen(authVm: AuthViewModel, nav: AppNav) {
                         AuthField("验证码", code, { code = it }, keyboardType = KeyboardType.Number, icon = Icons.Filled.Send)
                     }
                     Spacer(Modifier.width(10.dp))
-                    SecondaryButton("发送验证码", onClick = { authVm.sendOtp(phone) })
+                    SendCodeButton(phone, countdown) {
+                        if (!PHONE_REGEX.matches(phone.trim())) {
+                            context.toast("请输入正确手机号")
+                        } else {
+                            authVm.sendOtp(phone, "login")
+                            countdown = 60
+                        }
+                    }
                 }
                 Spacer(Modifier.height(20.dp))
-                PrimaryButton("登录", onClick = { authVm.smsLogin(phone, code) }, loading = submitting)
+                PrimaryButton("登录", onClick = {
+                    if (!PHONE_REGEX.matches(phone.trim())) context.toast("请输入正确手机号")
+                    else authVm.smsLogin(phone, code)
+                }, loading = submitting)
+                Spacer(Modifier.height(12.dp))
+                SecondaryButton("密码登录", onClick = { nav.back() }, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -175,10 +215,12 @@ fun SmsLoginScreen(authVm: AuthViewModel, nav: AppNav) {
 
 @Composable
 fun RegisterScreen(authVm: AuthViewModel, nav: AppNav) {
+    val context = LocalContext.current
     var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     var realName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
     val submitting by authVm.submitting.collectAsState()
 
     PageScaffold(title = "注册", onBack = { nav.back() }) { padding ->
@@ -187,18 +229,28 @@ fun RegisterScreen(authVm: AuthViewModel, nav: AppNav) {
                 .verticalScroll(rememberScrollState())
                 .padding(PagePadding)
         ) {
-            AuthHero("创建账号", "注册后即可参加考试与在线练习", Icons.Filled.Person)
-            Spacer(Modifier.height(12.dp))
             SectionCard {
-                AuthField("账号", username, { username = it }, icon = Icons.Filled.AccountCircle)
-                Spacer(Modifier.height(12.dp))
-                AuthField("密码", password, { password = it }, password = true, icon = Icons.Filled.Lock)
+                AuthField("用户名", username, { username = it }, icon = Icons.Filled.AccountCircle)
                 Spacer(Modifier.height(12.dp))
                 AuthField("姓名", realName, { realName = it }, icon = Icons.Filled.Person)
                 Spacer(Modifier.height(12.dp))
                 AuthField("手机号", phone, { phone = it }, keyboardType = KeyboardType.Phone, icon = Icons.Filled.Phone)
+                Spacer(Modifier.height(12.dp))
+                AuthField("密码", password, { password = it }, password = true, icon = Icons.Filled.Lock)
+                Spacer(Modifier.height(12.dp))
+                AuthField("确认密码", confirm, { confirm = it }, password = true, icon = Icons.Filled.Lock)
                 Spacer(Modifier.height(20.dp))
-                PrimaryButton("注册", onClick = { authVm.register(username, password, realName, phone) }, loading = submitting)
+                PrimaryButton("注册", onClick = {
+                    when {
+                        username.isBlank() -> context.toast("请输入用户名")
+                        !PHONE_REGEX.matches(phone.trim()) -> context.toast("请输入正确手机号")
+                        password.isBlank() -> context.toast("请输入密码")
+                        password != confirm -> context.toast("两次密码不一致")
+                        else -> authVm.register(username, password, realName, phone)
+                    }
+                }, loading = submitting)
+                Spacer(Modifier.height(12.dp))
+                SecondaryButton("已有账号？去登录", onClick = { nav.login() }, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -206,10 +258,13 @@ fun RegisterScreen(authVm: AuthViewModel, nav: AppNav) {
 
 @Composable
 fun ResetPasswordScreen(authVm: AuthViewModel, nav: AppNav) {
+    val context = LocalContext.current
     var phone by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var countdown by remember { mutableIntStateOf(0) }
     val submitting by authVm.submitting.collectAsState()
+    CountdownEffect(countdown) { countdown = it }
 
     PageScaffold(title = "重置密码", onBack = { nav.back() }) { padding ->
         Column(
@@ -217,8 +272,6 @@ fun ResetPasswordScreen(authVm: AuthViewModel, nav: AppNav) {
                 .verticalScroll(rememberScrollState())
                 .padding(PagePadding)
         ) {
-            AuthHero("重置密码", "通过手机号验证后设置新密码", Icons.Filled.Lock)
-            Spacer(Modifier.height(12.dp))
             SectionCard {
                 AuthField("手机号", phone, { phone = it }, keyboardType = KeyboardType.Phone, icon = Icons.Filled.Phone)
                 Spacer(Modifier.height(12.dp))
@@ -227,12 +280,22 @@ fun ResetPasswordScreen(authVm: AuthViewModel, nav: AppNav) {
                         AuthField("验证码", code, { code = it }, keyboardType = KeyboardType.Number, icon = Icons.Filled.Send)
                     }
                     Spacer(Modifier.width(10.dp))
-                    SecondaryButton("发送验证码", onClick = { authVm.sendOtp(phone, "reset") })
+                    SendCodeButton(phone, countdown) {
+                        if (!PHONE_REGEX.matches(phone.trim())) {
+                            context.toast("请输入正确手机号")
+                        } else {
+                            authVm.sendOtp(phone, "reset")
+                            countdown = 60
+                        }
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 AuthField("新密码", password, { password = it }, password = true, icon = Icons.Filled.Lock)
                 Spacer(Modifier.height(20.dp))
-                PrimaryButton("确认重置", onClick = { authVm.resetPassword(phone, code, password) }, loading = submitting)
+                PrimaryButton("重置密码", onClick = {
+                    if (!PHONE_REGEX.matches(phone.trim())) context.toast("请输入正确手机号")
+                    else authVm.resetPassword(phone, code, password)
+                }, loading = submitting)
             }
         }
     }
@@ -250,15 +313,11 @@ fun TenantScreen(authVm: AuthViewModel, nav: AppNav) {
                 .verticalScroll(rememberScrollState())
                 .padding(PagePadding)
         ) {
-            GradientHero {
-                Text("选择机构", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Spacer(Modifier.height(5.dp))
-                Text("当前账号属于多个机构，请选择要进入的机构", fontSize = 13.sp, color = Color.White.copy(alpha = 0.88f))
-            }
-            Spacer(Modifier.height(14.dp))
             if (tenants.isEmpty()) {
-                SectionCard {
-                    Text("当前账号尚未加入任何机构，请联系机构管理员邀请。", fontSize = 13.sp, color = Tokens.TextSecondary, lineHeight = 20.sp)
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = 20.dp)
+                ) {
+                    Text("当前账号尚未加入任何机构，请联系机构管理员邀请。", fontSize = 13.sp, color = Tokens.TextSecondary, lineHeight = 22.sp)
                 }
             }
             tenants.forEach { tenant ->
@@ -281,6 +340,8 @@ fun TenantScreen(authVm: AuthViewModel, nav: AppNav) {
                 Spacer(Modifier.height(12.dp))
                 CircularProgressIndicator(color = Tokens.Primary)
             }
+            Spacer(Modifier.height(16.dp))
+            SecondaryButton("退出登录", onClick = { authVm.logout() }, modifier = Modifier.fillMaxWidth())
         }
     }
 }

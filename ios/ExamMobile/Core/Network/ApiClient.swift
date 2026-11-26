@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// 统一网络客户端：baseUrl + Bearer + X-Client-Type + 信封解包 + 401 处理。
 final class ApiClient {
@@ -6,6 +7,15 @@ final class ApiClient {
     private let tokenProvider: () -> String?
     private let onUnauthorized: () -> Void
     private let decoder = JSONDecoder()
+    private let deviceId: String = {
+        let key = "exam_candidate_device_id"
+        if let existing = UserDefaults.standard.string(forKey: key), !existing.isEmpty { return existing }
+        let value = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(value, forKey: key)
+        return value
+    }()
+    private var deviceName: String { UIDevice.current.name }
+    private var deviceType: String { UIDevice.current.userInterfaceIdiom == .pad ? "TABLET" : "MOBILE" }
 
     init(tokenProvider: @escaping () -> String?, onUnauthorized: @escaping () -> Void) {
         self.tokenProvider = tokenProvider
@@ -58,6 +68,9 @@ final class ApiClient {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AppConfig.clientType, forHTTPHeaderField: "X-Client-Type")
+        request.setValue(deviceId, forHTTPHeaderField: "X-Device-Id")
+        request.setValue(deviceName, forHTTPHeaderField: "X-Device-Name")
+        request.setValue(deviceType, forHTTPHeaderField: "X-Device-Type")
         if let token = tokenProvider(), !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -112,6 +125,9 @@ final class ApiClient {
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AppConfig.clientType, forHTTPHeaderField: "X-Client-Type")
+        request.setValue(deviceId, forHTTPHeaderField: "X-Device-Id")
+        request.setValue(deviceName, forHTTPHeaderField: "X-Device-Name")
+        request.setValue(deviceType, forHTTPHeaderField: "X-Device-Type")
         if let token = tokenProvider(), !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

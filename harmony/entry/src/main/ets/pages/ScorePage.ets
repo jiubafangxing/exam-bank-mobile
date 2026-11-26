@@ -1,8 +1,11 @@
+import router from '@ohos.router';
+import promptAction from '@ohos.promptAction';
 import { repo } from '../common/repo/CandidateRepository';
 import { ScoreRecord, ScorePage as ScorePageData } from '../common/model/Models';
 import { Tokens } from '../common/theme/Tokens';
 import { Formatters } from '../common/util/Formatters';
-import { CardContainer, TagPill, LoadingView, ErrorBanner, EmptyView } from '../components/Common';
+import { CardContainer, TagPill, LoadingView, ErrorBanner, EmptyView, SmallAction } from '../components/Common';
+import { AppealDialog } from '../components/AppealDialog';
 
 @Entry
 @Component
@@ -12,6 +15,8 @@ struct ScorePage {
   @State total: number = 0;
   @State loading: boolean = true;
   @State error: string = '';
+  @State showAppeal: boolean = false;
+  @State appealExamId: string = '';
 
   aboutToAppear(): void {
     this.load(1);
@@ -34,7 +39,17 @@ struct ScorePage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.back(); })
+        Text('我的成绩').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
+
       if (this.loading && this.records.length === 0) {
         LoadingView()
       } else if (this.error.length > 0 && this.records.length === 0) {
@@ -64,6 +79,18 @@ struct ScorePage {
                   if (score.publishedAt) {
                     Text('发布时间：' + score.publishedAt).fontSize(11).fontColor(Tokens.TEXT_TERTIARY)
                   }
+                  Row() {
+                    Blank()
+                    SmallAction({
+                      label: '成绩申诉',
+                      color: Tokens.WARNING,
+                      bg: Tokens.WARNING_SOFT,
+                      onTap: () => {
+                        this.appealExamId = score.examId ? score.examId : '';
+                        this.showAppeal = true;
+                      }
+                    })
+                  }.width('100%')
                 }.alignItems(HorizontalAlign.Start).width('100%')
               }
             }, (score: ScoreRecord, index: number) => index.toString())
@@ -77,7 +104,18 @@ struct ScorePage {
           }.padding(16)
         }.layoutWeight(1)
       }
+      }
+      .width('100%').height('100%').backgroundColor(Tokens.BACKGROUND)
+
+      if (this.showAppeal) {
+        AppealDialog({
+          examId: this.appealExamId,
+          titleText: '成绩申诉（整场考试）',
+          onSubmitted: () => { promptAction.showToast({ message: '申诉已提交，请等待处理' }); },
+          onClose: () => { this.showAppeal = false; }
+        })
+      }
     }
-    .width('100%').height('100%').backgroundColor(Tokens.BACKGROUND)
+    .width('100%').height('100%')
   }
 }

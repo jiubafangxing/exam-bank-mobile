@@ -25,6 +25,7 @@
     "pages/DevicePage",
     "pages/WrongPage",
     "pages/PracticeStatsPage",
-    "pages/PracticeTakingPage"
+    "pages/PracticeTakingPage",
+    "pages/PointsPage"
   ]
 }

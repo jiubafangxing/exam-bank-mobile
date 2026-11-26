@@ -1,12 +1,13 @@
 import promptAction from '@ohos.promptAction';
 import { repo } from '../common/repo/CandidateRepository';
-import { WrongQuestion, WrongOption } from '../common/model/Models';
+import { InteractionItem, WrongQuestion, WrongOption } from '../common/model/Models';
 import { Tokens } from '../common/theme/Tokens';
 import { Formatters } from '../common/util/Formatters';
 import {
   CardContainer, TagPill, LoadingView, ErrorBanner, SmallAction, EmptyView
 } from '../components/Common';
 import { RichContent, htmlToText } from '../components/RichContent';
+import { QuestionUtil } from '../common/util/QuestionUtil';
 
 @Entry
 @Component
@@ -39,8 +40,21 @@ struct WrongPage {
   }
 
   private typeOf(item: WrongQuestion): string {
+    if (item.interactionType && item.interactionType.length > 0) return item.interactionType;
     if (item.typeCode && item.typeCode.length > 0) return item.typeCode;
     return item.questionType ? item.questionType : '';
+  }
+
+  private interactionItems(item: WrongQuestion): InteractionItem[] {
+    if (item.interactionItems && item.interactionItems.length > 0) return item.interactionItems;
+    return QuestionUtil.interactionItems(item.interaction);
+  }
+
+  private displayAnswer(item: WrongQuestion): string {
+    if (item.displayAnswer && item.displayAnswer.length > 0) return item.displayAnswer;
+    const formatted = QuestionUtil.formatInteractionAnswer(item.interaction, item.expectedText);
+    if (formatted.length > 0) return formatted;
+    return item.answerText ? item.answerText : (item.expectedText ? item.expectedText : '-');
   }
 
   private isExpanded(item: WrongQuestion): boolean {
@@ -134,6 +148,19 @@ struct WrongPage {
           })
         }.width('100%')
 
+        if (item.group && item.group.material && item.group.material.length > 0) {
+          Column({ space: 5 }) {
+            if (item.group.title && item.group.title.length > 0) {
+              Text(item.group.title).fontSize(13).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY)
+            }
+            RichContent({ content: item.group.material ? item.group.material : '', fontSize: 14 })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .width('100%').padding(12)
+          .backgroundColor(Tokens.SURFACE_ALT)
+          .borderRadius(10)
+        }
+
         Row() {
           Column() {
             if (item.stem && item.stem.length > 0) {
@@ -153,8 +180,7 @@ struct WrongPage {
           Text('最近答错：' + (item.lastWrongAt ? item.lastWrongAt : '')).fontSize(11).fontColor(Tokens.TEXT_TERTIARY)
         }
 
-        if (this.isExpanded(item)) {
-          if (item.options && item.options.length > 0) {
+        if (item.options && item.options.length > 0) {
             Column({ space: 6 }) {
               ForEach(item.options, (option: WrongOption, i: number) => {
                 Row({ space: 9 }) {
@@ -178,10 +204,22 @@ struct WrongPage {
             }.width('100%')
           }
 
-          if ((item.answerText ? item.answerText : (item.expectedText ? item.expectedText : '')).length > 0) {
-            Text('答案：' + (item.answerText ? item.answerText : (item.expectedText ? item.expectedText : '')))
-              .fontSize(13).fontColor(Tokens.TEXT_PRIMARY)
+          if (item.interaction && item.interaction.imageUrl && item.interaction.imageUrl.length > 0) {
+            Image(item.interaction.imageUrl).width('100%').height(200).borderRadius(10).objectFit(ImageFit.Contain)
+          } else if (this.interactionItems(item).length > 0) {
+            Column({ space: 6 }) {
+              ForEach(this.interactionItems(item), (entry: InteractionItem, i: number) => {
+                Row({ space: 8 }) {
+                  Text(entry.key).fontSize(12).fontWeight(FontWeight.Bold).fontColor(Tokens.PRIMARY)
+                  Text(htmlToText(entry.content)).fontSize(14).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+                }.width('100%')
+              }, (entry: InteractionItem, i: number) => i.toString())
+            }.width('100%')
           }
+
+          if (this.isExpanded(item)) {
+          Text('答案：' + this.displayAnswer(item))
+            .fontSize(13).fontColor(Tokens.TEXT_PRIMARY)
 
           if (item.analysis && item.analysis.length > 0) {
             Column({ space: 4 }) {

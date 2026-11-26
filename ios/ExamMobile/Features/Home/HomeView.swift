@@ -1,29 +1,28 @@
-import Foundation
 import SwiftUI
 
 private struct QuickLink: Identifiable {
     let id = UUID()
     let label: String
     let icon: String
-    let route: Route
+    var route: Route? = nil
+    var tab: MainTabValue? = nil
 }
 
 struct HomeView: View {
     @EnvironmentObject var env: AppEnvironment
     @Environment(\.openURL) private var openURL
 
-    @State private var goExams = false
-    @State private var goArticles = false
-    @State private var goTeachers = false
-    @State private var goClasses = false
-    @State private var goNotifications = false
+    @State private var components: [HomeComponent] = []
+    @State private var loading = true
+    @State private var errorText = ""
+    @State private var pushedRoute: Route?
 
     private var quickLinks: [QuickLink] {
         [
-            QuickLink(label: "我的考试", icon: "list.bullet", route: .examList),
-            QuickLink(label: "在线练习", icon: "square.and.pencil", route: .practiceList),
+            QuickLink(label: "我的考试", icon: "list.bullet", tab: .exams),
+            QuickLink(label: "在线练习", icon: "square.and.pencil", tab: .practice),
             QuickLink(label: "错题集", icon: "exclamationmark.triangle", route: .wrong),
-            QuickLink(label: "班级", icon: "person.2", route: .classes),
+            QuickLink(label: "班级", icon: "person.2", tab: .classes),
             QuickLink(label: "考试组", icon: "checkmark.seal", route: .examGroups),
             QuickLink(label: "排行榜", icon: "star", route: .ranking),
             QuickLink(label: "文章", icon: "doc.text", route: .articles),
@@ -31,9 +30,8 @@ struct HomeView: View {
         ]
     }
 
-    private var displayName: String {
-        env.session.user?.displayName ?? "同学"
-    }
+    private var displayName: String { env.session.user?.displayName ?? "同学" }
+    private var hasNav: Bool { components.contains { ($0.componentType ?? "").uppercased() == "NAV" } }
 
     private var dateText: String {
         let now = Date()
@@ -48,31 +46,38 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 12) {
                 hero
 
-                SectionHeader(title: "快捷服务")
-                SectionCard(padding: 12) {
-                    LazyVGrid(
-                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4),
-                        spacing: 14
-                    ) {
-                        ForEach(Array(quickLinks.enumerated()), id: \.offset) { index, link in
-                            let palette = Tokens.palette(index)
-                            NavigationLink(value: link.route) {
-                                VStack(spacing: 7) {
-                                    IconTile(
-                                        icon: link.icon,
-                                        tint: palette.color,
-                                        bg: palette.bg,
-                                        size: 46,
-                                        iconSize: 22
-                                    )
-                                    Text(link.label)
-                                        .font(.system(size: 12))
-                                        .foregroundColor(Tokens.textPrimary)
-                                        .lineLimit(1)
+                if loading {
+                    LoadingView()
+                } else if !errorText.isEmpty {
+                    ErrorBanner(message: errorText)
+                } else {
+                    ForEach(Array(components.enumerated()), id: \.offset) { _, component in
+                        HomeComponentView(
+                            component: component,
+                            openURL: { url in openURL(url) },
+                            openRoute: { route in pushedRoute = route }
+                        )
+                    }
+                }
+
+                if !hasNav {
+                    SectionHeader(title: "快捷入口")
+                    SectionCard(padding: 12) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
+                            ForEach(Array(quickLinks.enumerated()), id: \.offset) { index, link in
+                                let palette = Tokens.palette(index)
+                                Button { open(link) } label: {
+                                    VStack(spacing: 7) {
+                                        IconTile(icon: link.icon, tint: palette.color, bg: palette.bg, size: 44, iconSize: 22)
+                                        Text(link.label)
+                                            .font(.system(size: 12))
+                                            .foregroundColor(Tokens.textPrimary)
+                                            .lineLimit(1)
+                                    }
+                                    .frame(maxWidth: .infinity)
                                 }
-                                .frame(maxWidth: .infinity)
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -81,35 +86,40 @@ struct HomeView: View {
                     registrationCard
                 }
 
-                RemoteContent(
-                    loader: { try await env.repository.home() },
-                    emptyCheck: { $0.isEmpty },
-                    emptyText: "暂无首页内容"
-                ) { components in
-                    ForEach(components) { component in
-                        HomeComponentView(
-                            component: component,
-                            openExams: { goExams = true },
-                            openArticles: { goArticles = true },
-                            openTeachers: { goTeachers = true },
-                            openClasses: { goClasses = true },
-                            openNotifications: { goNotifications = true }
-                        )
-                    }
+                if !loading && components.isEmpty && errorText.isEmpty {
+                    EmptyStateView(text: "暂无首页内容")
                 }
             }
-            .padding(.horizontal, Tokens.pagePadding)
+            .padding(.horizontal, 14)
             .padding(.top, 10)
-            .padding(.bottom, 20)
+            .padding(.bottom, 24)
         }
         .pageBackground()
         .navigationTitle("首页")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $goExams) { ExamListView() }
-        .navigationDestination(isPresented: $goArticles) { ArticleListView() }
-        .navigationDestination(isPresented: $goTeachers) { TeacherView() }
-        .navigationDestination(isPresented: $goClasses) { ClassView() }
-        .navigationDestination(isPresented: $goNotifications) { NotificationView() }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("我的考试") { env.selectedTab = .exams }
+                    .font(.system(size: 13, weight: .medium))
+            }
+        }
+        .navigationDestination(isPresented: Binding(
+            get: { pushedRoute != nil },
+            set: { if !$0 { pushedRoute = nil } }
+        )) {
+            if let pushedRoute = pushedRoute {
+                RouteView(route: pushedRoute)
+            }
+        }
+        .task { await load() }
+    }
+
+    private func open(_ link: QuickLink) {
+        if let tab = link.tab {
+            env.selectedTab = tab
+        } else if let route = link.route {
+            pushedRoute = route
+        }
     }
 
     private var hero: some View {
@@ -117,73 +127,65 @@ struct HomeView: View {
             HStack {
                 Text(dateText)
                     .font(.system(size: 12))
-                    .foregroundColor(Color.white.opacity(0.9))
+                    .foregroundColor(Tokens.textSecondary)
                 Spacer()
                 Text("在线考试平台")
                     .font(.system(size: 11))
-                    .foregroundColor(Color(hex: 0xFFE3A8))
+                    .foregroundColor(Tokens.primaryDark)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)
-                    .background(Color.white.opacity(0.18))
+                    .background(Tokens.primarySoft)
                     .clipShape(Capsule())
             }
             Text("\(Formatters.greeting())，\(displayName)")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundColor(.white)
-                .padding(.top, 14)
-            Text("今天也要稳稳拿分。考试、练习、错题与班级内容都在这里。")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundColor(Tokens.textPrimary)
+                .padding(.top, 10)
+            Text("今天也要稳稳拿下每一道题")
                 .font(.system(size: 13))
-                .foregroundColor(Color.white.opacity(0.88))
-                .lineSpacing(4)
+                .foregroundColor(Tokens.textSecondary)
                 .padding(.top, 6)
             HStack(spacing: 10) {
                 NavigationLink(value: Route.examList) {
                     Text("进入我的考试")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(Tokens.primary)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(Tokens.onPrimary)
                         .padding(.horizontal, 18)
-                        .padding(.vertical, 9)
-                        .background(Color.white)
+                        .padding(.vertical, 10)
+                        .background(Tokens.primary)
                         .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
-
                 NavigationLink(value: Route.practiceList) {
-                    HStack(spacing: 3) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                        Text("继续练习")
-                            .font(.system(size: 13, weight: .medium))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 9)
-                    .background(Color.white.opacity(0.14))
-                    .clipShape(Capsule())
+                    Text("继续练习")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Tokens.primaryDark)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .overlay(Capsule().stroke(Tokens.primaryLine, lineWidth: 1))
+                        .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
             .padding(.top, 16)
         }
+        .padding(.bottom, 2)
     }
 
     private var registrationCard: some View {
-        SectionCard {
+        SectionCard(padding: 14) {
             Button {
                 var base = AppConfig.registrationUrl
                 while base.hasSuffix("/") { base.removeLast() }
-                if let url = URL(string: base + "/campaigns") {
-                    openURL(url)
-                }
+                if let url = URL(string: base + "/campaigns") { openURL(url) }
             } label: {
                 HStack(spacing: 12) {
-                    IconTile(icon: "paperplane.fill", tint: Tokens.amber, bg: Tokens.amberSoft)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("考试报名")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(Tokens.textPrimary)
                         Text("查看招录公告、岗位与报名进度")
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundColor(Tokens.textSecondary)
                     }
                     Spacer(minLength: 0)
@@ -196,74 +198,56 @@ struct HomeView: View {
             .buttonStyle(.plain)
         }
     }
-}
 
-// MARK: - 服务端组件
+    private func load() async {
+        loading = true
+        errorText = ""
+        do {
+            components = try await env.repository.home()
+        } catch {
+            errorText = (error as? ApiError)?.errorDescription ?? "首页加载失败"
+        }
+        loading = false
+    }
+}
 
 private struct HomeComponentView: View {
     let component: HomeComponent
-    let openExams: () -> Void
-    let openArticles: () -> Void
-    let openTeachers: () -> Void
-    let openClasses: () -> Void
-    let openNotifications: () -> Void
+    let openURL: (URL) -> Void
+    let openRoute: (Route) -> Void
+    @EnvironmentObject var env: AppEnvironment
 
-    @Environment(\.openURL) private var openURL
+    private var type: String { (component.componentType ?? "").uppercased() }
+    private var items: [HomeItem] {
+        if let configured = component.config?.items, !configured.isEmpty { return configured }
+        return component.items ?? []
+    }
 
     var body: some View {
-        let type = (component.componentType ?? "").uppercased()
-        let items = component.items ?? []
-        if !items.isEmpty {
+        Group {
             switch type {
             case "BANNER":
-                bannerSection(items)
+                if !items.isEmpty { BannerCarousel(items: items, onTap: openItem) }
             case "NAV":
-                navSection(items)
+                if !items.isEmpty { navSection }
             case "NOTICE":
-                noticeSection(items)
+                if let first = items.first { noticeSection(first) }
             case "HOT_EXAM":
-                hotExamSection(items)
+                if !items.isEmpty { hotExamSection }
             case "ARTICLE", "TEACHER", "CLASS_RECOMMEND":
-                contentSection(items, type: type)
+                if !items.isEmpty { contentSection }
             default:
-                genericSection(items)
+                if !items.isEmpty { genericSection }
             }
         }
     }
 
-    // MARK: Banner
-
-    private func bannerSection(_ items: [HomeItem]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    BannerCard(item: item)
-                }
-            }
-            .padding(.vertical, 8)
-        }
-    }
-
-    // MARK: Nav
-
-    private func navSection(_ items: [HomeItem]) -> some View {
-        let rows = chunked(items, size: 4)
-        return VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: component.title ?? "推荐入口")
-            SectionCard(padding: 12) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
-                    HStack(alignment: .top, spacing: 0) {
-                        ForEach(Array(row.enumerated()), id: \.offset) { colIndex, item in
-                            let palette = Tokens.palette(rowIndex * 4 + colIndex)
-                            navCell(item, palette: palette)
-                        }
-                        if row.count < 4 {
-                            ForEach(0..<(4 - row.count), id: \.self) { _ in
-                                Color.clear.frame(maxWidth: .infinity)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 6)
+    private var navSection: some View {
+        SectionCard(padding: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                    let palette = Tokens.palette(index)
+                    navCell(item, palette: palette)
                 }
             }
         }
@@ -271,33 +255,21 @@ private struct HomeComponentView: View {
 
     @ViewBuilder
     private func navCell(_ item: HomeItem, palette: Tokens.Palette) -> some View {
-        if let link = item.linkUrl ?? item.url,
-           link.lowercased().hasPrefix("http"),
-           let url = URL(string: link) {
-            Button { openURL(url) } label: {
-                navCellLabel(item, palette: palette)
-            }
-            .buttonStyle(.plain)
-        } else if let route = homeRoute(for: item) {
-            NavigationLink(value: route) {
-                navCellLabel(item, palette: palette)
-            }
-            .buttonStyle(.plain)
+        let label = item.label ?? item.name ?? item.title ?? "入口"
+        if let url = externalURL(item) {
+            Button { openURL(url) } label: { navLabel(item, label: label, palette: palette) }
+                .buttonStyle(.plain)
+        } else if let route = routeFor(item, type: type) {
+            NavigationLink(value: route) { navLabel(item, label: label, palette: palette) }
+                .buttonStyle(.plain)
         } else {
-            navCellLabel(item, palette: palette)
+            navLabel(item, label: label, palette: palette)
         }
     }
 
-    private func navCellLabel(_ item: HomeItem, palette: Tokens.Palette) -> some View {
-        let label = item.name ?? item.title ?? "入口"
-        return VStack(spacing: 6) {
-            IconTile(
-                icon: iconFor(label),
-                tint: palette.color,
-                bg: palette.bg,
-                size: 44,
-                iconSize: 21
-            )
+    private func navLabel(_ item: HomeItem, label: String, palette: Tokens.Palette) -> some View {
+        VStack(spacing: 7) {
+            IconTile(icon: iconFor(item.icon, label: label), tint: palette.color, bg: palette.bg, size: 44, iconSize: 22)
             Text(label)
                 .font(.system(size: 12))
                 .foregroundColor(Tokens.textPrimary)
@@ -306,61 +278,55 @@ private struct HomeComponentView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: Notice
-
-    private func noticeSection(_ items: [HomeItem]) -> some View {
-        let item = items[0]
-        return SectionCard {
-            if let link = item.linkUrl ?? item.url,
-               link.lowercased().hasPrefix("http"),
-               let url = URL(string: link) {
-                Button { openURL(url) } label: {
-                    noticeContent(item)
+    private func noticeSection(_ item: HomeItem) -> some View {
+        SectionCard(padding: 12) {
+            Button {
+                if let link = item.linkUrl ?? item.url, !link.isEmpty {
+                    if link.lowercased().hasPrefix("http"), let url = URL(string: link) {
+                        openURL(url)
+                    } else if let route = routeForPath(link) {
+                        openRoute(route)
+                    }
+                } else {
+                    openRoute(.notifications)
                 }
-                .buttonStyle(.plain)
-            } else {
-                Button { openNotifications() } label: {
-                    noticeContent(item)
+            } label: {
+                HStack(spacing: 10) {
+                    IconTile(icon: "speaker.wave.2.fill", tint: Tokens.amber, bg: Tokens.amberSoft, size: 34, iconSize: 16)
+                    Text(item.title ?? item.name ?? "公告通知")
+                        .font(.system(size: 13))
+                        .foregroundColor(Color(hex: 0x7C4A03))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text("查看")
+                        .font(.system(size: 12))
+                        .foregroundColor(Tokens.amber)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(Tokens.amber)
                 }
-                .buttonStyle(.plain)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         }
+        .overlay(
+            RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous)
+                .stroke(Color(hex: 0xFDE7C7), lineWidth: 1)
+        )
     }
 
-    private func noticeContent(_ item: HomeItem) -> some View {
-        HStack(spacing: 12) {
-            IconTile(icon: "bell.fill", tint: Tokens.amber, bg: Tokens.amberSoft, size: 38, iconSize: 18)
-            Text(item.title ?? item.name ?? "公告通知")
-                .font(.system(size: 13))
-                .foregroundColor(Tokens.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            Text("查看")
-                .font(.system(size: 12))
-                .foregroundColor(Tokens.amber)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(Tokens.amber)
-        }
-        .contentShape(Rectangle())
-    }
-
-    // MARK: Hot exam
-
-    private func hotExamSection(_ items: [HomeItem]) -> some View {
+    private var hotExamSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionHeader(
                 title: component.title ?? "热门考试",
                 actionLabel: "全部考试",
-                action: openExams
+                action: { openRoute(.examList) }
             )
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                        Button { openExams() } label: {
-                            HotExamCard(item: item)
-                        }
-                        .buttonStyle(.plain)
+                        Button { openRoute(.examList) } label: { HotExamCard(item: item) }
+                            .buttonStyle(.plain)
                     }
                 }
                 .padding(.bottom, 2)
@@ -368,21 +334,32 @@ private struct HomeComponentView: View {
         }
     }
 
-    // MARK: Content
-
-    private func contentSection(_ items: [HomeItem], type: String) -> some View {
-        let title = component.title ?? defaultTitle(type)
-        return VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: title, actionLabel: "查看更多", action: {
-                switch type {
-                case "TEACHER": openTeachers()
-                case "CLASS_RECOMMEND": openClasses()
-                default: openArticles()
+    private var contentSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(
+                title: component.title ?? defaultTitle,
+                actionLabel: "查看更多",
+                action: {
+                    if type == "TEACHER" { openRoute(.teachers) }
+                    else if type == "CLASS_RECOMMEND" { openRoute(.classes) }
+                    else { openRoute(.articles) }
                 }
-            })
+            )
             SectionCard(padding: 14) {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                    contentRow(item, index: index, type: type)
+                    contentRow(item, index: index)
+                    if index < items.count - 1 { DividerLine() }
+                }
+            }
+        }
+    }
+
+    private var genericSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title: component.title ?? "更多内容")
+            SectionCard(padding: 14) {
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                    contentRow(item, index: index)
                     if index < items.count - 1 { DividerLine() }
                 }
             }
@@ -390,25 +367,19 @@ private struct HomeComponentView: View {
     }
 
     @ViewBuilder
-    private func contentRow(_ item: HomeItem, index: Int, type: String) -> some View {
-        if let link = item.linkUrl ?? item.url,
-           link.lowercased().hasPrefix("http"),
-           let url = URL(string: link) {
-            Button { openURL(url) } label: {
-                contentRowLabel(item, index: index, type: type)
-            }
-            .buttonStyle(.plain)
-        } else if let route = homeRoute(for: item, type: type) {
-            NavigationLink(value: route) {
-                contentRowLabel(item, index: index, type: type)
-            }
-            .buttonStyle(.plain)
+    private func contentRow(_ item: HomeItem, index: Int) -> some View {
+        if let route = routeFor(item, type: type) {
+            NavigationLink(value: route) { contentRowLabel(item, index: index) }
+                .buttonStyle(.plain)
+        } else if let url = externalURL(item) {
+            Button { openURL(url) } label: { contentRowLabel(item, index: index) }
+                .buttonStyle(.plain)
         } else {
-            contentRowLabel(item, index: index, type: type)
+            contentRowLabel(item, index: index)
         }
     }
 
-    private func contentRowLabel(_ item: HomeItem, index: Int, type: String) -> some View {
+    private func contentRowLabel(_ item: HomeItem, index: Int) -> some View {
         HStack(spacing: 12) {
             if let cover = item.coverUrl ?? item.avatarUrl, let url = URL(string: cover) {
                 AsyncImage(url: url) { image in
@@ -416,32 +387,26 @@ private struct HomeComponentView: View {
                 } placeholder: {
                     Tokens.surfaceAlt
                 }
-                .frame(width: 58, height: 58)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
                 let palette = Tokens.palette(index)
-                IconTile(
-                    icon: iconFor(item.title ?? item.name ?? component.title ?? ""),
-                    tint: palette.color,
-                    bg: palette.bg,
-                    size: 52,
-                    iconSize: 23
-                )
+                IconTile(icon: typeIcon, tint: palette.color, bg: palette.bg, size: 64, iconSize: 24)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title ?? item.name ?? "")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(Tokens.textPrimary)
                     .lineLimit(1)
-                let sub = item.summary ?? item.intro ?? item.description ?? item.category
-                if let sub = sub, !sub.isEmpty {
+                let sub = item.summary ?? item.intro ?? item.description ?? ""
+                if !sub.isEmpty {
                     Text(sub)
                         .font(.system(size: 12))
                         .foregroundColor(Tokens.textSecondary)
                         .lineLimit(2)
                 }
                 if let meta = item.publishAt ?? item.createdAt, !meta.isEmpty {
-                    Text(formatHomeTime(meta))
+                    Text(formatTime(meta))
                         .font(.system(size: 11))
                         .foregroundColor(Tokens.textTertiary)
                 }
@@ -455,7 +420,7 @@ private struct HomeComponentView: View {
         .contentShape(Rectangle())
     }
 
-    private func defaultTitle(_ type: String) -> String {
+    private var defaultTitle: String {
         switch type {
         case "TEACHER": return "教师风采"
         case "CLASS_RECOMMEND": return "推荐班级"
@@ -463,71 +428,104 @@ private struct HomeComponentView: View {
         }
     }
 
-    // MARK: Generic
-
-    private func genericSection(_ items: [HomeItem]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionHeader(title: component.title ?? "更多内容")
-            SectionCard {
-                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                    contentRow(item, index: index, type: "")
-                    if index < items.count - 1 { DividerLine() }
-                }
-            }
+    private var typeIcon: String {
+        switch type {
+        case "TEACHER": return "person.crop.circle"
+        case "CLASS_RECOMMEND": return "person.2"
+        default: return "doc.text"
         }
+    }
+
+    private func externalURL(_ item: HomeItem) -> URL? {
+        let link = item.url ?? item.linkUrl ?? ""
+        guard link.lowercased().hasPrefix("http") else { return nil }
+        return URL(string: link)
+    }
+
+    private func openItem(_ item: HomeItem) {
+        if let path = item.path, !path.isEmpty {
+            if let route = routeForPath(path) { openRoute(route) }
+            return
+        }
+        if let url = externalURL(item) {
+            openURL(url)
+            return
+        }
+        if let route = routeFor(item, type: type) { openRoute(route) }
     }
 }
 
-// MARK: - 子视图
-
-private struct BannerCard: View {
-    let item: HomeItem
+private struct BannerCarousel: View {
+    let items: [HomeItem]
+    let onTap: (HomeItem) -> Void
+    @State private var index = 0
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            AsyncImage(url: URL(string: item.imageUrl ?? item.coverUrl ?? "")) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                Tokens.surfaceAlt
+        TabView(selection: $index) {
+            ForEach(Array(items.enumerated()), id: \.offset) { offset, item in
+                Button { onTap(item) } label: {
+                    ZStack(alignment: .bottomLeading) {
+                        AsyncImage(url: URL(string: item.imageUrl ?? item.coverUrl ?? "")) { image in
+                            image.resizable().scaledToFill()
+                        } placeholder: {
+                            Tokens.surfaceAlt
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 164)
+                        .clipped()
+
+                        LinearGradient(
+                            colors: [
+                                Color(hex: 0x081426).opacity(0.55),
+                                Color(hex: 0x081426).opacity(0.08),
+                                Color.clear
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(item.tag ?? "推荐")
+                                .font(.system(size: 11))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 3)
+                                .background(Color.white.opacity(0.2))
+                                .clipShape(Capsule())
+                            Text(item.title ?? item.name ?? "")
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            if let summary = item.summary, !summary.isEmpty {
+                                Text(summary)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.white.opacity(0.9))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .padding(18)
+                    }
+                    .frame(height: 164)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .tag(offset)
             }
-            .frame(width: 300, height: 160)
-            .clipped()
-
-            LinearGradient(
-                colors: [
-                    Color(hex: 0x0B1B2E).opacity(0.80),
-                    Color(hex: 0x0B1B2E).opacity(0.33),
-                    Color.clear
-                ],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 300, height: 160)
-
-            VStack(alignment: .leading, spacing: 7) {
-                Text(item.tag ?? "推荐")
-                    .font(.system(size: 10))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 3)
-                    .background(Color.white.opacity(0.22))
-                    .clipShape(Capsule())
-                Text(item.title ?? item.name ?? "")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                if let sub = item.summary ?? item.intro ?? item.description, !sub.isEmpty {
-                    Text(sub)
-                        .font(.system(size: 12))
-                        .foregroundColor(Color.white.opacity(0.9))
-                        .lineLimit(1)
+        }
+        .tabViewStyle(.page(indexDisplayMode: items.count > 1 ? .always : .never))
+        .frame(height: 164)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .cardShadow()
+        .task(id: items.count) {
+            guard items.count > 1 else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 4_500_000_000)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    index = (index + 1) % items.count
                 }
             }
-            .padding(16)
         }
-        .frame(width: 300, height: 160)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .cardShadow()
     }
 }
 
@@ -536,39 +534,68 @@ private struct HotExamCard: View {
 
     var body: some View {
         SectionCard(padding: 14) {
-            Text("待参加")
-                .font(.system(size: 10))
-                .foregroundColor(Tokens.primary)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 3)
-                .background(Tokens.primarySoft)
-                .clipShape(Capsule())
+            TagPill(text: homeExamStatus(item.attemptStatus), fg: Tokens.primary, bg: Tokens.primarySoft)
             Text(item.title ?? item.name ?? "")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(Tokens.textPrimary)
                 .lineLimit(2)
                 .frame(minHeight: 42, alignment: .topLeading)
                 .padding(.top, 9)
-            Text(item.summary ?? "点击查看考试详情")
+            Text(formatEpoch(item.startEpochMillis))
                 .font(.system(size: 12))
                 .foregroundColor(Tokens.textSecondary)
-                .lineLimit(1)
                 .padding(.top, 6)
+            Text(durationText(item.durationSeconds))
+                .font(.system(size: 12))
+                .foregroundColor(Tokens.textSecondary)
+                .padding(.top, 2)
         }
         .frame(width: 220)
     }
 }
 
-// MARK: - 工具
-
-private func chunked<T>(_ array: [T], size: Int) -> [[T]] {
-    guard size > 0 else { return [array] }
-    return stride(from: 0, to: array.count, by: size).map {
-        Array(array[$0..<min($0 + size, array.count)])
+private func homeExamStatus(_ status: String?) -> String {
+    switch (status ?? "").uppercased() {
+    case "IN_PROGRESS": return "进行中"
+    case "SUBMITTED": return "已交卷"
+    case "GRADED": return "已出分"
+    case "ASSIGNED": return "待参加"
+    default: return "待参加"
     }
 }
 
-private func iconFor(_ label: String) -> String {
+private func formatEpoch(_ value: String?) -> String {
+    guard let value = value, let ms = Double(value), ms > 0 else { return "时间待定" }
+    let formatter = DateFormatter()
+    formatter.dateFormat = "M月d日 HH:mm"
+    return formatter.string(from: Date(timeIntervalSince1970: ms / 1000))
+}
+
+private func durationText(_ seconds: Int?) -> String {
+    guard let seconds = seconds, seconds > 0 else { return "时长待定" }
+    return "\(max(1, Int((Double(seconds) / 60).rounded()))) 分钟"
+}
+
+private func formatTime(_ value: String) -> String {
+    value.replacingOccurrences(of: "T", with: " ").prefix(16).description
+}
+
+private func iconFor(_ icon: String?, label: String) -> String {
+    if let icon = icon, !icon.isEmpty {
+        let mapped: [String: String] = [
+            "records-o": "list.bullet", "edit": "square.and.pencil",
+            "warning-o": "exclamationmark.triangle", "friends-o": "person.2",
+            "flag-o": "checkmark.seal", "bar-chart-o": "star",
+            "newspaper-o": "doc.text", "user-o": "person.crop.circle",
+            "home-o": "house", "apps-o": "square.grid.2x2",
+            "manager-o": "person.crop.circle", "bell": "bell",
+            "calendar-o": "calendar", "gem-o": "crown", "desktop-o": "desktopcomputer",
+            "comment-o": "bubble.left", "bookmark-o": "bookmark",
+            "chart-trending-o": "chart.line.uptrend.xyaxis", "analysis": "chart.bar"
+        ]
+        if let value = mapped[icon] { return value }
+        if !icon.contains("-") { return icon }
+    }
     if label.contains("考试组") { return "checkmark.seal" }
     if label.contains("错题") { return "exclamationmark.triangle" }
     if label.contains("练习") { return "square.and.pencil" }
@@ -584,52 +611,59 @@ private func iconFor(_ label: String) -> String {
     return "arrow.right"
 }
 
-private func formatHomeTime(_ value: String) -> String {
-    value.replacingOccurrences(of: "T", with: " ").prefix(16).description
-}
-
-private func homeRoute(for item: HomeItem, type: String = "") -> Route? {
+private func routeFor(_ item: HomeItem, type: String) -> Route? {
     let normalizedType = type.uppercased()
-    if normalizedType == "TEACHER" { return .teachers }
-    if normalizedType == "CLASS_RECOMMEND" { return .classes }
     if normalizedType == "ARTICLE" {
         if let id = item.id, !id.isEmpty { return .article(id) }
         return .articles
     }
-
-    let path = (item.path ?? "").lowercased()
-    let label = (item.title ?? item.name ?? item.category ?? "").lowercased()
-
-    if label.contains("考试组") || path.contains("exam-group") || path.contains("exam_group") {
-        return .examGroups
-    }
-    if label.contains("错题") || path.contains("wrong") {
-        return .wrong
-    }
-    if label.contains("排行") || path.contains("ranking") {
-        return .ranking
-    }
-    if label.contains("班级") || path.contains("class") {
-        return .classes
-    }
-    if label.contains("教师") || path.contains("teacher") {
-        return .teachers
-    }
-    if label.contains("通知") || path.contains("notification") {
-        return .notifications
-    }
-    if label.contains("练习") || path.contains("practice") {
-        return .practiceList
-    }
-    if label.contains("文章") || path.contains("article") {
+    if normalizedType == "TEACHER" { return .teachers }
+    if normalizedType == "CLASS_RECOMMEND" { return .classes }
+    if let path = item.path, !path.isEmpty { return routeForPath(path) }
+    let label = (item.title ?? item.name ?? item.label ?? "").lowercased()
+    if label.contains("考试组") { return .examGroups }
+    if label.contains("错题") { return .wrong }
+    if label.contains("排行") { return .ranking }
+    if label.contains("班级") { return .classes }
+    if label.contains("教师") { return .teachers }
+    if label.contains("通知") { return .notifications }
+    if label.contains("练习") { return .practiceList }
+    if label.contains("文章") {
         if let id = item.id, !id.isEmpty { return .article(id) }
         return .articles
     }
-    if label.contains("考试") || path.contains("exam") {
-        return .examList
-    }
-    if let id = item.id, !id.isEmpty {
-        return .article(id)
-    }
+    if label.contains("考试") { return .examList }
     return nil
+}
+
+private func routeForPath(_ path: String) -> Route? {
+    let lower = path.lowercased()
+    if let id = articleId(from: path) { return .article(id) }
+    if lower.contains("wrong") { return .wrong }
+    if lower.contains("practice/statistics") { return .practiceStats }
+    if lower.contains("practice") { return .practiceList }
+    if lower.contains("exam-group") || lower.contains("exam_group") || lower.contains("exam-groups") { return .examGroups }
+    if lower.contains("ranking") { return .ranking }
+    if lower.contains("class") { return .classes }
+    if lower.contains("teacher") { return .teachers }
+    if lower.contains("notification") { return .notifications }
+    if lower.contains("calendar") { return .calendar }
+    if lower.contains("score") { return .scores }
+    if lower.contains("member/points") || lower.contains("points") { return .points }
+    if lower.contains("member") { return .member }
+    if lower.contains("analysis") { return .analysis }
+    if lower.contains("device") { return .device }
+    if lower.contains("appeal") { return .appeals }
+    if lower.contains("article") { return .articles }
+    if lower.contains("exam") { return .examList }
+    if lower.isEmpty || lower == "/" { return .examList }
+    return nil
+}
+
+private func articleId(from path: String) -> String? {
+    let lower = path.lowercased()
+    guard lower.contains("/articles/") else { return nil }
+    let components = path.split(separator: "/")
+    guard let last = components.last, !last.isEmpty else { return nil }
+    return String(last)
 }

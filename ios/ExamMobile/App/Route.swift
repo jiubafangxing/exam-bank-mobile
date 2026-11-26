@@ -12,6 +12,7 @@ enum Route: Hashable {
     case classes
     case examGroups
     case member
+    case points
     case memberOrder(String, String)
     case articles
     case article(String)
@@ -44,6 +45,7 @@ struct RouteView: View {
         case .classes: ClassView()
         case .examGroups: ExamGroupView()
         case .member: MemberView()
+        case .points: PointsCenterView()
         case .memberOrder(let bizType, let bizId): MemberView(pendingBizType: bizType, pendingBizId: bizId)
         case .articles: ArticleListView()
         case .article(let id): ArticleDetailView(articleId: id)

@@ -52,6 +52,11 @@ struct TenantPage {
       } else {
         Scroll() {
           Column({ space: 10 }) {
+            if (this.tenants.length === 0) {
+              Text('当前账号尚未加入任何机构，请联系机构管理员邀请。')
+                .fontSize(13).fontColor(Tokens.TEXT_SECONDARY)
+                .width('100%').padding({ left: 16, right: 16, top: 10, bottom: 10 })
+            }
             ForEach(this.tenants, (tenant: TenantMembership) => {
               Column() {
                 CardContainer() {
@@ -65,6 +70,19 @@ struct TenantPage {
             }, (tenant: TenantMembership, index: number) => index.toString())
           }.padding(16)
         }.layoutWeight(1)
+        Row() {
+          Button('退出登录')
+            .width('100%').height(46)
+            .borderRadius(Tokens.RADIUS_PILL)
+            .backgroundColor(Tokens.SURFACE).fontColor(Tokens.DANGER)
+            .onClick(() => {
+              repo.logout().catch(() => {}).then(() => {
+                SessionStore.clear().then(() => {
+                  router.replaceUrl({ url: 'pages/LoginPage' });
+                });
+              });
+            })
+        }.width('100%').padding({ left: 16, right: 16, bottom: 16 })
       }
     }
     .width('100%').height('100%').backgroundColor(Tokens.BACKGROUND)

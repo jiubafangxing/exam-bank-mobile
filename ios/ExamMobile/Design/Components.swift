@@ -14,7 +14,7 @@ struct SectionCard<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Tokens.cardRadius, style: .continuous)
-                    .stroke(Tokens.border.opacity(0.65), lineWidth: 1)
+                    .stroke(Tokens.border, lineWidth: 1)
             )
             .cardShadow()
     }
@@ -28,20 +28,24 @@ struct GradientHero<Content: View>: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Circle()
-                .fill(Color.white.opacity(0.13))
-                .frame(width: 180, height: 180)
-                .offset(x: 58, y: -62)
+                .fill(Tokens.primary.opacity(0.10))
+                .frame(width: 170, height: 170)
+                .offset(x: 66, y: -70)
             Circle()
-                .fill(Color.white.opacity(0.08))
-                .frame(width: 108, height: 108)
-                .offset(x: 24, y: 96)
+                .fill(Tokens.accent.opacity(0.10))
+                .frame(width: 110, height: 110)
+                .offset(x: 30, y: 110)
             VStack(alignment: .leading, spacing: 0, content: content)
-                .padding(20)
+                .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity)
         .background(gradient)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Tokens.border, lineWidth: 1)
+        )
         .heroShadow()
     }
 }
@@ -87,12 +91,12 @@ struct PrimaryButton: View {
             HStack(spacing: 8) {
                 if loading {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        .progressViewStyle(CircularProgressViewStyle(tint: Tokens.onPrimary))
                         .scaleEffect(0.85)
                 }
                 Text(title)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(Tokens.onPrimary)
             }
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(
@@ -100,7 +104,7 @@ struct PrimaryButton: View {
                     ? AnyShapeStyle(Tokens.primaryGradient)
                     : AnyShapeStyle(Tokens.borderStrong)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .shadow(
                 color: active ? Tokens.buttonShadowColor : Color.clear,
                 radius: Tokens.buttonShadowRadius,
@@ -121,11 +125,15 @@ struct SecondaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundColor(enabled ? Tokens.primary : Tokens.textTertiary)
+                .foregroundColor(enabled ? Tokens.primaryDark : Tokens.textTertiary)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(enabled ? Tokens.primarySoft : Tokens.surfaceAlt)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(enabled ? Tokens.surface : Tokens.surfaceAlt)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(enabled ? Tokens.primaryLine : Tokens.border, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .disabled(!enabled)
     }
@@ -159,10 +167,11 @@ struct FilterChip: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 12, weight: selected ? .semibold : .regular))
-                .foregroundColor(selected ? .white : Tokens.textSecondary)
+                .foregroundColor(selected ? Tokens.onPrimary : Tokens.textSecondary)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(selected ? Tokens.primary : Tokens.surfaceAlt)
+                .background(selected ? Tokens.primary : Tokens.surface)
+                .overlay(Capsule().stroke(selected ? Tokens.primary : Tokens.border, lineWidth: 1))
                 .clipShape(Capsule())
         }
         .buttonStyle(.plain)

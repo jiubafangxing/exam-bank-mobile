@@ -3,50 +3,55 @@ import SwiftUI
 /// 与 shared/design/tokens.json 一一对应。
 enum Tokens {
     // MARK: - 基础色
-    static let primary = Color(hex: 0x1F5F99)
-    static let primaryDeep = Color(hex: 0x103A5C)
-    static let primaryDark = Color(hex: 0x16466F)
-    static let primaryLight = Color(hex: 0x5AA7EA)
-    static let primarySoft = Color(hex: 0xE8F1FA)
-    static let background = Color(hex: 0xF4F6FB)
-    static let surface = Color.white
-    static let surfaceAlt = Color(hex: 0xEEF3F8)
-    static let textPrimary = Color(hex: 0x1F2937)
-    static let textSecondary = Color(hex: 0x8A94A6)
-    static let textTertiary = Color(hex: 0x94A3B8)
-    static let border = Color(hex: 0xE2EAF3)
-    static let borderStrong = Color(hex: 0xCBD5E1)
-    static let success = Color(hex: 0x15803D)
-    static let successSoft = Color(hex: 0xECFDF5)
-    static let warning = Color(hex: 0xB45309)
-    static let warningSoft = Color(hex: 0xFFFBEB)
-    static let danger = Color(hex: 0xC0392B)
-    static let dangerSoft = Color(hex: 0xFDF2F2)
+    static let primary = Color(hex: 0x7BB661)
+    static let primaryDeep = Color(hex: 0x4F7A33)
+    static let primaryDark = Color(hex: 0x62963F)
+    static let primaryLight = Color(hex: 0x9CCB84)
+    static let primarySoft = Color(hex: 0xE2EFD8)
+    static let background = Color(hex: 0xF5F4EB)
+    static let surface = Color(hex: 0xFFFDF6)
+    static let surfaceAlt = Color(hex: 0xFBF7E8)
+    static let textPrimary = Color(hex: 0x23271F)
+    static let textSecondary = Color(hex: 0x8B9180)
+    static let textTertiary = Color(hex: 0xAEB4A4)
+    static let border = Color(hex: 0xE8E7DC)
+    static let borderStrong = Color(hex: 0xC7DFB4)
+    static let success = Color(hex: 0x62963F)
+    static let successSoft = Color(hex: 0xE2EFD8)
+    static let warning = Color(hex: 0xA87417)
+    static let warningSoft = Color(hex: 0xFBF0D5)
+    static let danger = Color(hex: 0xC65F4A)
+    static let dangerSoft = Color(hex: 0xF9E7E1)
     static let info = Color(hex: 0x6D28D9)
     static let infoSoft = Color(hex: 0xF5F3FF)
-    static let pink = Color(hex: 0xBE185D)
-    static let pinkSoft = Color(hex: 0xFDF2F8)
+    static let pink = Color(hex: 0xC77D5A)
+    static let pinkSoft = Color(hex: 0xF8EDE4)
 
     // MARK: - 扩展色板
-    static let accent = Color(hex: 0x2FA6A0)
-    static let accentSoft = Color(hex: 0xE6F7F5)
-    static let coral = Color(hex: 0xE56B6F)
-    static let coralSoft = Color(hex: 0xFDECEE)
+    static let accent = Color(hex: 0xF0B23E)
+    static let accentSoft = Color(hex: 0xFBF0D5)
+    static let coral = Color(hex: 0xC65F4A)
+    static let coralSoft = Color(hex: 0xF9E7E1)
     static let violet = Color(hex: 0x7C5CFC)
     static let violetSoft = Color(hex: 0xF0EDFF)
-    static let amber = Color(hex: 0xF59E0B)
-    static let amberSoft = Color(hex: 0xFFF5E5)
-    static let sky = Color(hex: 0x0EA5E9)
-    static let skySoft = Color(hex: 0xE6F6FE)
-    static let slate = Color(hex: 0x64748B)
-    static let slateSoft = Color(hex: 0xEEF2F7)
-    static let rose = Color(hex: 0xEC4899)
-    static let roseSoft = Color(hex: 0xFDECF4)
-    static let heroEnd = Color(hex: 0x4F46E5)
+    static let amber = Color(hex: 0xE9A23B)
+    static let amberSoft = Color(hex: 0xFBF0D5)
+    static let sky = Color(hex: 0x6B9F8E)
+    static let skySoft = Color(hex: 0xE9F3EE)
+    static let slate = Color(hex: 0x7B806F)
+    static let slateSoft = Color(hex: 0xF1F1E8)
+    static let rose = Color(hex: 0xC77D5A)
+    static let roseSoft = Color(hex: 0xF8EDE4)
+    static let heroEnd = Color(hex: 0xFBF7E8)
+
+    // MARK: - 小程序风格补充色
+    static let onPrimary = Color(hex: 0x161A14)
+    static let primaryLine = Color(hex: 0xC7DFB4)
+    static let cream = Color(hex: 0xFBF7E8)
 
     // MARK: - 几何
     static let pagePadding: CGFloat = 16
-    static let cardRadius: CGFloat = 18
+    static let cardRadius: CGFloat = 22
     static let spacingXS: CGFloat = 4
     static let spacingSM: CGFloat = 8
     static let spacingMD: CGFloat = 12
@@ -55,12 +60,12 @@ enum Tokens {
 
     // MARK: - 渐变
     static let primaryGradient = LinearGradient(
-        colors: [primaryDark, primary, Color(hex: 0x2F80C8)],
+        colors: [primary, Color(hex: 0x8FC57A)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
     static let heroGradient = LinearGradient(
-        colors: [primary, heroEnd],
+        colors: [primarySoft, cream, surface],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
@@ -86,12 +91,12 @@ enum Tokens {
     )
 
     // MARK: - 阴影
-    static let cardShadowColor = Color.black.opacity(0.05)
-    static let cardShadowRadius: CGFloat = 10
-    static let cardShadowY: CGFloat = 4
-    static let heroShadowColor = primary.opacity(0.24)
-    static let heroShadowRadius: CGFloat = 16
-    static let heroShadowY: CGFloat = 10
+    static let cardShadowColor = Color(hex: 0x23271F).opacity(0.06)
+    static let cardShadowRadius: CGFloat = 12
+    static let cardShadowY: CGFloat = 6
+    static let heroShadowColor = primary.opacity(0.16)
+    static let heroShadowRadius: CGFloat = 14
+    static let heroShadowY: CGFloat = 8
     static let buttonShadowColor = primary.opacity(0.25)
     static let buttonShadowRadius: CGFloat = 10
     static let buttonShadowY: CGFloat = 6
@@ -103,14 +108,14 @@ enum Tokens {
     }
 
     static let iconPalette: [Palette] = [
-        Palette(color: primary, bg: primarySoft),
-        Palette(color: accent, bg: accentSoft),
+        Palette(color: primaryDark, bg: primarySoft),
+        Palette(color: primaryDeep, bg: Color(hex: 0xEEF5E6)),
+        Palette(color: warning, bg: warningSoft),
         Palette(color: coral, bg: coralSoft),
-        Palette(color: violet, bg: violetSoft),
-        Palette(color: amber, bg: amberSoft),
-        Palette(color: sky, bg: skySoft),
         Palette(color: slate, bg: slateSoft),
-        Palette(color: rose, bg: roseSoft)
+        Palette(color: sky, bg: skySoft),
+        Palette(color: Color(hex: 0xB07A2A), bg: Color(hex: 0xF8EFDF)),
+        Palette(color: Color(hex: 0x5E7A4A), bg: Color(hex: 0xEDF3E6))
     ]
 
     static func palette(_ index: Int) -> Palette {
@@ -122,10 +127,10 @@ enum Tokens {
     static func typeColor(_ type: String?) -> (fg: Color, bg: Color) {
         switch (type ?? "").uppercased() {
         case "MULTIPLE": return (Color(hex: 0x6D28D9), Color(hex: 0xF5F3FF))
-        case "JUDGE": return (Color(hex: 0x15803D), Color(hex: 0xECFDF5))
-        case "FILL": return (Color(hex: 0xB45309), Color(hex: 0xFFF7ED))
-        case "ESSAY": return (Color(hex: 0xBE185D), Color(hex: 0xFDF2F8))
-        default: return (Color(hex: 0x1F5F99), Color(hex: 0xEEF6FF))
+        case "JUDGE": return (primaryDark, primarySoft)
+        case "FILL": return (warning, warningSoft)
+        case "ESSAY": return (coral, coralSoft)
+        default: return (primaryDark, primarySoft)
         }
     }
 }

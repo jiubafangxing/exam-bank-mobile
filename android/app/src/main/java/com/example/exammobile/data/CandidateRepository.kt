@@ -49,6 +49,13 @@ class CandidateRepository(private val api: ApiClient) {
     suspend fun switchTenant(tenantId: String): LoginResponse =
         api.post("/auth/switch-tenant", AppJson.encodeToString(SwitchTenantRequest.serializer(), SwitchTenantRequest(tenantId))).decode()
 
+    suspend fun logout(): JsonElement = api.post("/auth/logout")
+
+    suspend fun devices(): List<DeviceItem> = api.get("/auth/devices").decodeList()
+
+    suspend fun trustDevice(deviceId: String): List<DeviceItem> =
+        api.post("/auth/devices/${java.net.URLEncoder.encode(deviceId, "UTF-8")}/trust").decodeList()
+
     // ---------------- 考试 ----------------
 
     suspend fun exams(params: Map<String, String?> = emptyMap()): List<ExamSummary> =
@@ -163,6 +170,13 @@ class CandidateRepository(private val api: ApiClient) {
     suspend fun memberProfile(): MemberProfile = api.get("/member/profile").decode()
 
     suspend fun memberLevels(): List<MemberLevel> = api.get("/member/levels").decodeList()
+
+    suspend fun pointsProfile(): PointsProfile = api.get("/member/points").decode()
+
+    suspend fun pointsLogs(pageNo: Int = 1, pageSize: Int = 20): PointsLogPage =
+        api.get("/member/points/logs", mapOf("pageNo" to "$pageNo", "pageSize" to "$pageSize")).decode()
+
+    suspend fun redeemVipByPoints(): JsonElement = api.post("/member/points/redeem-vip")
 
     suspend fun orders(): List<OrderItem> = api.get("/orders").decodeList()
 

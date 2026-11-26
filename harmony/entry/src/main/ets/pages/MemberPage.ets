@@ -124,6 +124,27 @@ struct MemberPage {
     }
   }
 
+  private benefitsText(level: MemberLevel): string {
+    const raw = level.benefitsJson ? level.benefitsJson : '';
+    if (raw.length === 0) return '';
+    try {
+      const parsed = JSON.parse(raw) as Object;
+      if (Array.isArray(parsed)) {
+        const list = parsed as Object[];
+        const parts: string[] = [];
+        for (let i = 0; i < list.length; i++) parts.push(String(list[i]));
+        return parts.join(' / ');
+      }
+    } catch (e) {
+      return raw;
+    }
+    return raw;
+  }
+
+  private openPoints(): void {
+    router.pushUrl({ url: 'pages/PointsPage' });
+  }
+
   private async buy(level: MemberLevel): Promise<void> {
     try {
       const order = await repo.createOrder('VIP', level.code ? level.code : '');
@@ -157,6 +178,15 @@ struct MemberPage {
 
   build() {
     Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.back(); })
+        Text('会员中心').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
+
       if (this.loading) {
         LoadingView()
       } else if (this.error.length > 0) {
@@ -179,10 +209,22 @@ struct MemberPage {
                 Column({ space: 2 }) {
                   Text(String(this.profile.pointsBalance !== undefined ? this.profile.pointsBalance : (this.profile.points ? this.profile.points : 0)))
                     .fontSize(26).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
-                  Text('积分余额').fontSize(11).fontColor('#D9FFFFFF')
+                  Text('积分余额 ›').fontSize(11).fontColor('#D9FFFFFF')
                 }.alignItems(HorizontalAlign.End)
+                .onClick(() => { this.openPoints(); })
               }.width('100%')
             }
+
+            CardContainer() {
+              Row({ space: 12 }) {
+                Column({ space: 3 }) {
+                  Text('积分中心').fontSize(15).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY)
+                  Text('查看积分明细，使用积分参加练习或兑换会员')
+                    .fontSize(12).fontColor(Tokens.TEXT_SECONDARY)
+                }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+                Text('›').fontSize(20).fontColor(Tokens.TEXT_TERTIARY)
+              }.width('100%').onClick(() => { this.openPoints(); })
+            }.margin({ top: 10 })
 
             SectionHeader({ title: '会员等级' })
             if (this.levels.length === 0) {
@@ -197,14 +239,17 @@ struct MemberPage {
                           Text(level.name ? level.name : '').fontSize(15).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY)
                           Text(String(level.durationDays ? level.durationDays : 0) + ' 天 · ' + (level.description ? level.description : ''))
                             .fontSize(12).fontColor(Tokens.TEXT_SECONDARY)
+                          if (this.benefitsText(level).length > 0) {
+                            Text(this.benefitsText(level)).fontSize(11).fontColor(Tokens.PRIMARY).maxLines(2)
+                          }
                         }.alignItems(HorizontalAlign.Start).layoutWeight(1)
                         Text('¥' + Formatters.scoreText(level.price)).fontSize(16).fontWeight(FontWeight.Bold).fontColor(Tokens.DANGER)
                       }.width('100%')
                       Row() {
                         SmallAction({
-                          label: '立即开通',
+                          label: this.profile.levelCode === level.code ? '续费' : '立即开通',
                           color: '#FFFFFF',
-                          bg: Tokens.PRIMARY,
+                          bg: this.profile.levelCode === level.code ? Tokens.WARNING : Tokens.PRIMARY,
                           onTap: () => { this.buy(level); }
                         })
                       }.width('100%')

@@ -1,3 +1,4 @@
+import router from '@ohos.router';
 import { repo } from '../common/repo/CandidateRepository';
 import { AnalysisView, ScorePoint } from '../common/model/Models';
 import { Tokens } from '../common/theme/Tokens';
@@ -33,6 +34,15 @@ struct AnalysisPage {
 
   build() {
     Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.back(); })
+        Text('个人分析').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
+
       if (this.loading) {
         LoadingView()
       } else if (this.error.length > 0) {
@@ -45,7 +55,7 @@ struct AnalysisPage {
                 this.cell('总考试', String(this.data.totalExams ? this.data.totalExams : 0))
                 this.cell('已参加', String(this.data.attendedExams !== undefined ? this.data.attendedExams : (this.data.totalExams ? this.data.totalExams : 0)))
                 this.cell('平均分', Formatters.scoreText(this.data.avgScore !== undefined ? this.data.avgScore : this.data.averageScore))
-                this.cell('及格率', Math.round((this.data.passRate ? this.data.passRate : 0) * 100) + '%')
+                this.cell('及格率', this.data.passRate !== undefined ? String(this.data.passRate) + '%' : '-')
               }.width('100%')
             }
             CardContainer() {

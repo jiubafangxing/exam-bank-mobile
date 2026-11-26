@@ -41,6 +41,8 @@ struct LoginPage {
       await SessionStore.save(resp.token, JSON.stringify(resp.user));
       if (resp.requiresTenantSelection === true && !resp.tenantId) {
         router.pushUrl({ url: 'pages/TenantPage' });
+      } else if (resp.deviceAlert && resp.deviceAlert.message) {
+        this.showDeviceAlert(resp);
       } else {
         router.replaceUrl({ url: 'pages/Index' });
       }
@@ -51,10 +53,36 @@ struct LoginPage {
     }
   }
 
+  private showDeviceAlert(resp: LoginResponse): void {
+    const alert = resp.deviceAlert;
+    if (!alert || !alert.message) {
+      router.replaceUrl({ url: 'pages/Index' });
+      return;
+    }
+    AlertDialog.show({
+      title: alert.newDevice === true ? '新设备登录提醒' : '设备信任提醒',
+      message: alert.message,
+      primaryButton: {
+        value: '稍后处理',
+        action: () => { router.replaceUrl({ url: 'pages/Index' }); }
+      },
+      secondaryButton: {
+        value: '这是我本人',
+        action: () => {
+          const deviceId = alert.deviceId ? alert.deviceId : '';
+          if (deviceId.length > 0) {
+            repo.trustDevice(deviceId).catch(() => {});
+          }
+          router.replaceUrl({ url: 'pages/Index' });
+        }
+      }
+    });
+  }
+
   build() {
     Scroll() {
       Column() {
-        AuthHero({ title: '在线考试', subtitle: '登录后参加考试、练习与学习', glyph: '考' })
+        AuthHero({ title: '在线考试', subtitle: '考生端 · 随时查看考试与练习', glyph: '考' })
 
         Column() {
           CardContainer() {
@@ -62,7 +90,7 @@ struct LoginPage {
               Text('账号登录').fontSize(17).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY)
               TextInput({ placeholder: '请输入账号', text: this.username })
                 .width('100%').height(48)
-                .backgroundColor(Tokens.SURFACE_ALT)
+                .backgroundColor(Tokens.SURFACE)
                 .border({ width: 1, color: Tokens.BORDER })
                 .borderRadius(Tokens.RADIUS_LG - 2)
                 .padding({ left: 12, right: 12 })
@@ -70,7 +98,7 @@ struct LoginPage {
               TextInput({ placeholder: '请输入密码', text: this.password })
                 .type(InputType.Password)
                 .width('100%').height(48)
-                .backgroundColor(Tokens.SURFACE_ALT)
+                .backgroundColor(Tokens.SURFACE)
                 .border({ width: 1, color: Tokens.BORDER })
                 .borderRadius(Tokens.RADIUS_LG - 2)
                 .padding({ left: 12, right: 12 })
@@ -79,14 +107,14 @@ struct LoginPage {
                 .margin({ top: 6 })
               Row() {
                 if (this.smsEnabled) {
-                  Text('短信登录').fontSize(13).fontColor(Tokens.PRIMARY)
+                  Text('短信登录').fontSize(13).fontColor(Tokens.PRIMARY_DARK)
                     .onClick(() => { router.pushUrl({ url: 'pages/SmsLoginPage' }); })
                 }
                 Blank()
-                Text('注册账号').fontSize(13).fontColor(Tokens.PRIMARY)
+                Text('注册账号').fontSize(13).fontColor(Tokens.PRIMARY_DARK)
                   .onClick(() => { router.pushUrl({ url: 'pages/RegisterPage' }); })
                 Blank()
-                Text('忘记密码').fontSize(13).fontColor(Tokens.PRIMARY)
+                Text('忘记密码').fontSize(13).fontColor(Tokens.PRIMARY_DARK)
                   .onClick(() => { router.pushUrl({ url: 'pages/ResetPasswordPage' }); })
               }.width('100%').margin({ top: 4 })
             }.width('100%')

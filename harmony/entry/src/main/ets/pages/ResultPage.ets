@@ -1,4 +1,5 @@
 import router from '@ohos.router';
+import promptAction from '@ohos.promptAction';
 import { repo } from '../common/repo/CandidateRepository';
 import { SubmitResult, ExamRouteParams } from '../common/model/Models';
 import { Tokens } from '../common/theme/Tokens';
@@ -7,6 +8,7 @@ import {
   CardContainer, TagPill, LoadingView, ErrorBanner, KeyValueRow, DividerLine,
   PrimaryButton, SecondaryButton
 } from '../components/Common';
+import { AppealDialog } from '../components/AppealDialog';
 
 @Entry
 @Component
@@ -14,6 +16,7 @@ struct ResultPage {
   @State result: SubmitResult = {};
   @State loading: boolean = true;
   @State error: string = '';
+  @State showAppeal: boolean = false;
 
   aboutToAppear(): void {
     this.load();
@@ -48,7 +51,17 @@ struct ResultPage {
   }
 
   build() {
-    Column() {
+    Stack() {
+      Column() {
+      Row({ space: 10 }) {
+        Text('返回')
+          .fontSize(12).fontColor(Tokens.PRIMARY)
+          .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+          .backgroundColor(Tokens.PRIMARY_SOFT).borderRadius(14)
+          .onClick(() => { router.replaceUrl({ url: 'pages/Index' }); })
+        Text('考试成绩').fontSize(18).fontWeight(FontWeight.Bold).fontColor(Tokens.TEXT_PRIMARY).layoutWeight(1)
+      }.width('100%').padding({ left: 14, right: 14, top: 10, bottom: 10 }).backgroundColor(Tokens.SURFACE)
+
       if (this.loading) {
         LoadingView()
       } else if (this.error.length > 0) {
@@ -104,19 +117,37 @@ struct ResultPage {
             }
 
             PrimaryButton({
-              label: '查看解析',
+              label: '查看答题详情',
               onTap: () => {
                 router.pushUrl({ url: 'pages/ReviewPage', params: { attemptId: this.result.attemptId } });
               }
             })
+            Button('成绩申诉')
+              .width('100%').height(46).borderRadius(Tokens.RADIUS_PILL)
+              .backgroundColor(Tokens.WARNING_SOFT).fontColor(Tokens.WARNING)
+              .onClick(() => { this.showAppeal = true; })
             SecondaryButton({
               label: '返回首页',
               onTap: () => { router.replaceUrl({ url: 'pages/Index' }); }
             })
+            Text('成绩以学校最终发布为准；如有疑问请联系考务老师。')
+              .fontSize(12).fontColor(Tokens.TEXT_SECONDARY).textAlign(TextAlign.Center)
           }.padding(16)
         }.layoutWeight(1)
       }
+      }
+      .width('100%').height('100%').backgroundColor(Tokens.BACKGROUND)
+
+      if (this.showAppeal) {
+        AppealDialog({
+          examId: this.result.examId ? this.result.examId : '',
+          attemptId: this.result.attemptId ? this.result.attemptId : '',
+          titleText: '成绩申诉（整场考试）',
+          onSubmitted: () => { promptAction.showToast({ message: '申诉已提交，请等待处理' }); },
+          onClose: () => { this.showAppeal = false; }
+        })
+      }
     }
-    .width('100%').height('100%').backgroundColor(Tokens.BACKGROUND)
+    .width('100%').height('100%')
   }
 }

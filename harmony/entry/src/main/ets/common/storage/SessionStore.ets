@@ -10,12 +10,23 @@ export class SessionStore {
   private static prefs: preferences.Preferences | null = null;
   static token: string = '';
   static userJson: string = '';
+  static deviceIdValue: string = '';
+  static readonly deviceName: string = 'HarmonyOS 设备';
+  static readonly deviceType: string = 'MOBILE';
 
   static async init(context: common.Context): Promise<void> {
     if (SessionStore.prefs) return;
     SessionStore.prefs = await preferences.getPreferences(context, 'exam_mobile');
     SessionStore.token = String(await SessionStore.prefs.get('token', ''));
     SessionStore.userJson = String(await SessionStore.prefs.get('user', ''));
+    const storedDevice = String(await SessionStore.prefs.get('deviceId', ''));
+    if (storedDevice.length > 0) {
+      SessionStore.deviceIdValue = storedDevice;
+    } else {
+      SessionStore.deviceIdValue = 'harmony-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 10);
+      await SessionStore.prefs.put('deviceId', SessionStore.deviceIdValue);
+      await SessionStore.prefs.flush();
+    }
   }
 
   static isLoggedIn(): boolean {
